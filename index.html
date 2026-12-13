@@ -443,7 +443,7 @@ html{scroll-padding-top:76px}
     <div class="plan hot"><h3>Раскрой листа</h3><div class="price"><span data-price="file">10</span> <small>сом / лист</small></div><ul><li>Файл G-code для вашего станка</li><li>Развёртка с пазами и раскладка на лист</li><li>Скачать повторно — бесплатно, до 3 раз</li></ul><button class="btn" type="button" data-buy="file">Заказать раскрой</button></div>
     <div class="plan"><h3>Цех</h3><div class="price"><span data-price="ceh">1 990</span> <small>сом / год</small></div><ul><li>До <span data-price="seats">5</span> сотрудников со своими входами</li><li>Модель покупается один раз на весь цех</li><li>Общий счёт: раскрои сотрудников списываются с него</li><li>Владелец видит каждый раскрой и может включить разрешение</li><li>Ещё сотрудник — <span data-price="seat">100</span> сом / год</li></ul><button class="btn" type="button" data-buy="ceh">Подключить Цех</button></div>
   </div>
-  <p style="margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Ваш счёт.</b> <span class="mute">Пополните счёт один раз в кабинете — раскрои (<span data-price="file">10</span> сом) и коммерческие предложения в PDF (<span data-price="kp">10</span> сом, с абонплатой <span data-price="kpFree">5</span> в месяц бесплатно) списываются с него сами, без оплаты по QR каждый раз. Картинка фасада с логотипом — всегда бесплатно.</span></p>
+  <p style="margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Ваш счёт.</b> <span class="mute">Пополните счёт один раз в кабинете — раскрои (<span data-price="file">10</span> сом) и коммерческие предложения в PDF (<span data-price="kp">10</span> сом, с абонплатой <span data-price="kpFree">5</span> в месяц бесплатно) списываются с него сами, без оплаты по QR каждый раз. Картинка фасада — всегда бесплатно. Свой логотип на картинках и в КП вместо нашего — <span data-price="logo">20</span> сом в месяц, Цеху бесплатно.</span></p>
   <p style="margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Гарантия: файл подойдёт — или вернём деньги.</b> <span class="mute">Если в течение <span data-price="claimDays">7</span> дней деталь из нашего файла не собирается — сообщите в кабинете с фото. Техник проверит за 24 часа: исправим файл и дадим бесплатный раскрой или вернём деньги за раскрой или модель. Условие — станок прошёл калибровку пробником.</span></p>
 </div></section>
 
@@ -1250,14 +1250,20 @@ $('#arrShot').addEventListener('click', () => {
   $('#sigGo').addEventListener('click', () => { const sig = { name: $('#sigName').value.trim(), phone: $('#sigPhone').value.trim(), price: !!($('#sigPrice') && $('#sigPrice').checked) }; store.set('sig', sig); close(); shotFacade(sig); });
 });
 /* шапка картинки и PDF: фото фасада, затемнение, логотип по центру, светящаяся линия */
-function brandHeader(x, W, hh, logo) {
+function brandHeader(x, W, hh, logo, own) {
   x.save(); x.beginPath(); x.rect(0, 0, W, hh); x.clip();
   x.fillStyle = '#081a13'; x.fillRect(0, 0, W, hh);
   if (FAC_IMG.naturalWidth) { const iw = FAC_IMG.naturalWidth, ih = FAC_IMG.naturalHeight, k = Math.max(W / iw, hh / ih); x.drawImage(FAC_IMG, (W - iw * k) / 2, (hh - ih * k) * 0.35, iw * k, ih * k); }
   const sh = x.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(5,18,13,.55)'); sh.addColorStop(0.3, 'rgba(5,18,13,.88)'); sh.addColorStop(0.7, 'rgba(5,18,13,.88)'); sh.addColorStop(1, 'rgba(5,18,13,.55)'); x.fillStyle = sh; x.fillRect(0, 0, W, hh);
   const tint = x.createLinearGradient(0, 0, 0, hh); tint.addColorStop(0, 'rgba(0,230,146,0)'); tint.addColorStop(1, 'rgba(0,230,146,.10)'); x.fillStyle = tint; x.fillRect(0, 0, W, hh);
   x.restore();
-  if (LOGO_EM.naturalWidth && LOGO_TX.naturalWidth) { /* знак — прежнего размера, надпись TAJ ALUCOBOND — крупнее */
+  if (own && own.naturalWidth) { /* логотип клиента вместо нашего */
+    const k = Math.min(W * 0.5 / own.naturalWidth, hh * 0.68 / own.naturalHeight), w = own.naturalWidth * k, h = own.naturalHeight * k, lx = (W - w) / 2, ly = (hh - h) / 2;
+    x.save();
+    if (logoDark(own)) { const p = hh * 0.1; x.fillStyle = 'rgba(255,255,255,.94)'; x.beginPath(); x.roundRect ? x.roundRect(lx - p, ly - p * 0.7, w + 2 * p, h + 1.4 * p, p) : x.rect(lx - p, ly - p * 0.7, w + 2 * p, h + 1.4 * p); x.fill(); }
+    else { x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = hh * 0.12; }
+    x.drawImage(own, lx, ly, w, h); x.restore();
+  } else if (LOGO_EM.naturalWidth && LOGO_TX.naturalWidth) { /* знак — прежнего размера, надпись TAJ ALUCOBOND — крупнее */
     const k = hh * 0.66 / 199, ew = LOGO_EM.naturalWidth * k, eh = LOGO_EM.naturalHeight * k, k2 = k * 1.75, tw = LOGO_TX.naturalWidth * k2, th = LOGO_TX.naturalHeight * k2, gap = 10 * k, x0 = (W - (ew + gap + tw)) / 2;
     x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = hh * 0.12; x.drawImage(LOGO_EM, x0, (hh - eh) / 2, ew, eh); x.drawImage(LOGO_TX, x0 + ew + gap, (hh - th) / 2 + hh * 0.02, tw, th); x.restore();
   } else if (logo && logo.naturalWidth) { const lh = hh * 0.66, lw = lh * logo.naturalWidth / logo.naturalHeight; x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = hh * 0.12; x.drawImage(logo, (W - lw) / 2, (hh - lh) / 2, lw, lh); x.restore(); }
@@ -1290,7 +1296,7 @@ async function shotFacade(sig) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), W = W0; c.width = W; c.height = hh + H0 + bar;
   const gr = x.createLinearGradient(0, hh, 0, hh + H0); gr.addColorStop(0, '#0d1f19'); gr.addColorStop(1, '#06130e'); x.fillStyle = gr; x.fillRect(0, 0, W, c.height);
   x.drawImage(src, 0, hh);
-  brandHeader(x, W, hh, logo);
+  brandHeader(x, W, hh, logo, await getMyLogo());
   const H = hh + H0, pad = Math.round(bar * 0.16);
   x.fillStyle = '#081a13'; x.fillRect(0, H, W, bar); x.fillStyle = '#00e692'; x.fillRect(0, H, W, 4);
   x.textBaseline = 'middle'; x.textAlign = 'left'; let lx = pad;
@@ -1548,7 +1554,7 @@ async function kpPdf(o) {
   const L = kpLines(o.marg); if (!L) return;
   const W = 1240, H = 1754, c = document.createElement('canvas'), x = c.getContext('2d'), M = 80; c.width = W; c.height = H;
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  brandHeader(x, W, 200, logo);
+  brandHeader(x, W, 200, logo, await getMyLogo());
   const F = (w, z) => `${w} ${z}px Manrope, Arial, sans-serif`; x.textBaseline = 'alphabetic';
   let y = 290; x.fillStyle = '#0b1f17'; x.font = F(800, 46); x.fillText('КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ', M, y);
   x.font = F(600, 24); x.fillStyle = '#5b6b65'; x.textAlign = 'right'; x.fillText('Дата: ' + today(), W - M, y); x.textAlign = 'left';
@@ -1580,6 +1586,42 @@ async function kpPdf(o) {
   x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = F(800, 28); x.fillText('Рассчитать свой', qx - 30, fy + 100); x.fillText('фасад онлайн', qx - 30, fy + 140); x.textAlign = 'left';
   const blob = jpegPdf(c.toDataURL('image/jpeg', 0.9), W, H), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'KP-TAJ-' + (model || 'model') + '-' + today().replace(/\./g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); toast('PDF сохранён');
+}
+/* ---------- Свой логотип клиента (платно; Цеху бесплатно). Наш QR на картинке остаётся всегда ---------- */
+let myLogo = null, myLogoKey = '';
+async function getMyLogo() {
+  const L = wallet && wallet.logo; if (!me || !L || !L.active || !L.has) return null;
+  const key = me.phone + '|' + (L.until || '') + '|' + (L.ceh ? 'c' : '') + '|' + (store.get('logoVer', 0));
+  if (myLogo && myLogoKey === key) return myLogo;
+  try { const r = await api('logo', { token, act: 'get' }); if (!r.image) return null; const im = new Image(); im.src = r.image; await imgReady(im); myLogo = im; myLogoKey = key; return im; } catch (e) { return null; }
+}
+function logoDark(im) { /* тёмный логотип на тёмной шапке не видно — тогда кладём светлую подложку */
+  try { const c = document.createElement('canvas'), w = c.width = 60, h = c.height = Math.max(1, Math.round(60 * im.naturalHeight / im.naturalWidth)), x = c.getContext('2d'); x.drawImage(im, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 60) { s += (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / 255; n++; } return n ? s / n < 0.42 : false; } catch (e) { return false; }
+}
+function shrinkLogo(file) {
+  return new Promise((ok, no) => { const fr = new FileReader(); fr.onerror = () => no(new Error('Не удалось прочитать файл')); fr.onload = () => { const im = new Image(); im.onerror = () => no(new Error('Это не картинка')); im.onload = () => {
+    const k = Math.min(1, 900 / im.naturalWidth, 360 / im.naturalHeight), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/png')); }; im.src = fr.result; }; fr.readAsDataURL(file); });
+}
+async function renderLogoBox() {
+  const box = $('#logoBox'); if (!box || !me) return; const L = (wallet && wallet.logo) || {}, emp = wallet && wallet.payer === 'ceh', price = prices.logo || 20;
+  let prev = ''; if (L.has) { try { const r = await api('logo', { token, act: 'preview' }); prev = r.image || ''; } catch (e) {} }
+  box.innerHTML = `<div class="card" style="padding:14px"><p style="margin:0 0 8px">Ваш логотип ставится наверху картинки фасада и в коммерческом предложении вместо логотипа TAJ. QR-код «Рассчитать свой фасад онлайн» остаётся.</p>
+    ${prev ? `<div style="background:#0b1f17;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;text-align:center"><img alt="Ваш логотип" src="${prev}" style="max-height:80px;max-width:100%"></div>` : ''}
+    <p style="margin:6px 0">${L.ceh ? '<span class="badge on">Входит в подписку Цеха — у всех сотрудников</span>' : L.active ? `<span class="badge on">Подключено до ${esc(L.until)}</span>` : `<b>${fmt(price)} сом в месяц</b> со счёта${L.until ? ' · закончилось ' + esc(L.until) : ''}`}</p>
+    ${emp ? '<p class="small mute">Логотип цеха ставит владелец.</p>' : `<div class="dl" style="margin:0"><button class="btn ghost" type="button" id="lgUp">${L.has ? 'Заменить логотип' : 'Загрузить логотип'}</button>${L.ceh ? '' : `<button class="btn red" type="button" id="lgBuy">${L.active ? 'Продлить на месяц' : 'Подключить на месяц'} — ${fmt(price)} сом</button>`}${L.has ? '<button class="btn ghost" type="button" id="lgDel">Убрать</button>' : ''}</div>
+    <input type="file" id="lgFile" accept="image/png,image/jpeg,image/webp" hidden><p class="xnote">PNG с прозрачным фоном — лучше всего. До 1 МБ.</p>`}</div>`;
+  const up = $('#lgUp'), f = $('#lgFile');
+  if (up) up.addEventListener('click', () => f.click());
+  if (f) f.addEventListener('change', async () => { const file = f.files[0]; if (!file) return; if (file.size > 8 * 1024 * 1024) return toast('Файл слишком большой'); try { toast('Загружаем логотип…'); const img = await shrinkLogo(file); await api('logo', { token, act: 'upload', image: img }); store.set('logoVer', Date.now()); myLogo = null; toast('Логотип загружен'); await refreshQuiet(); } catch (e) { toast(e.message); } });
+  const del = $('#lgDel'); if (del) del.addEventListener('click', async () => { try { await api('logo', { token, act: 'remove' }); myLogo = null; toast('Логотип убран'); await refreshQuiet(); } catch (e) { toast(e.message); } });
+  const bb = $('#lgBuy'); if (bb) bb.addEventListener('click', () => {
+    const bal = (wallet && wallet.balance) || 0, enough = bal >= price;
+    modal(`<h3>Свой логотип — ${fmt(price)} сом в месяц</h3><p>На вашем счёте: <b>${fmt(bal)} сом</b>.${enough ? ` После списания останется ${fmt(bal - price)} сом.` : ''}</p>${L.has ? '' : '<p class="small mute">Не забудьте загрузить логотип — кнопка «Загрузить логотип».</p>'}
+      <div class="dl">${enough ? `<button class="btn red" type="button" id="lgOk">Списать ${fmt(price)} сом</button>` : '<button class="btn red" type="button" id="lgTop">Пополнить счёт</button>'}</div>`);
+    if ($('#lgOk')) $('#lgOk').addEventListener('click', async () => { try { const r = await api('logo', { token, act: 'buy' }); close(); toast('Свой логотип подключён до ' + r.until); myLogo = null; await refreshQuiet(); } catch (e) { toast(e.message); } });
+    if ($('#lgTop')) $('#lgTop').addEventListener('click', () => { close(); buy('topup'); });
+  });
 }
 /* Оплата КП: бесплатные по абонплате, потом со счёта. Одно и то же КП (те же размеры и заказчик) второй раз не списывается */
 let kpPaidKey = '';
@@ -1662,6 +1704,7 @@ function renderAcc() {
     : own ? `<div class="dl"><button class="btn red" type="button" data-b="topup">Пополнить счёт цеха</button><button class="btn ghost" type="button" data-b="ceh">Продлить Цех — ${fmt(prices.ceh)} сом</button><button class="btn ghost" type="button" data-b="seat">+1 сотрудник — ${fmt(prices.seat)} сом</button></div>`
     : `<div class="dl"><button class="btn red" type="button" data-b="topup">Пополнить счёт</button><button class="btn ghost" type="button" data-b="sub">${me.active ? 'Продлить абонплату' : 'Оплатить абонплату'} — ${fmt(prices.sub)} сом / мес</button><button class="btn ghost" type="button" data-b="ceh">Подключить Цех — ${fmt(prices.ceh)} сом / год</button></div>`;
   $('#accBox').innerHTML = `<h3>Оплата</h3><p style="margin:0 0 6px">${own || emp ? 'Счёт цеха' : 'Ваш счёт'}: <b>${fmt(w.balance || 0)} сом</b> · КП в PDF — <b>${fmt(prices.kp || 10)} сом</b>${w.kpFree ? ` (бесплатно ещё ${w.kpFree} в этом месяце)` : ''} · Раскрой листа — <b>${fmt(prices.file)} сом</b>${w.credits ? ' · бесплатных раскроев по гарантии: <b>' + w.credits + '</b>' : ''}<br>${w.freeAvail ? '<span class="badge on">Первый раскрой — бесплатно</span>' : prices.firstFree && mach.calib !== 'Откалиброван' && !emp ? '<span class="small mute">Откалибруйте станок — первый раскрой будет бесплатным</span>' : ''}</p>${payBtns}
+    <h3 style="margin-top:20px">Свой логотип на картинках и в КП</h3><div id="logoBox" class="small mute">Загрузка…</div>
     ${own ? '<h3 style="margin-top:20px">Мой цех</h3><div id="cehBox" class="small mute">Загрузка…</div>' : ''}
     <h3 style="margin-top:20px">${emp ? 'Модели цеха' : own ? 'Модели цеха' : 'Мои модели'}</h3><div class="mlist">${mine.length ? mine.map(id => mrow(id, true)).join('') : '<p class="small mute">Пока нет купленных моделей</p>'}</div>
     ${rest.length ? `<h3 style="margin-top:16px">Можно купить</h3><div class="mlist">${rest.map(id => mrow(id, false)).join('')}</div>` : ''}
@@ -1671,6 +1714,7 @@ function renderAcc() {
   $('#accBox').querySelectorAll('[data-bm]').forEach(b => b.addEventListener('click', () => { if (!me.active) { toast('Сначала оплатите абонплату — ' + fmt(prices.sub) + ' сом в месяц'); return; } buy('model', null, { model: b.dataset.bm }); }));
   $('#accBox').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { go('tool'); setTimeout(() => { const c = document.querySelector('#cat .mcard[data-model="' + b.dataset.open + '"]'); if (c) c.click(); }, 80); }));
   if (own) renderCeh();
+  renderLogoBox();
   renderOrders();
 }
 /* «Мой цех» — для владельца: код приглашения, сотрудники, счёт, журнал раскроев, разрешения */
