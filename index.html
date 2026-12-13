@@ -388,7 +388,7 @@ html{scroll-padding-top:76px}
       </form>
     </aside>
 
-    <div class="float arr" id="arrRow" hidden><span class="lbl">ФАСАД</span><input id="arrC" type="number" min="1" max="12" value="1" aria-label="Кассет по горизонтали"><span class="mute">×</span><input id="arrR" type="number" min="1" max="12" value="1" aria-label="Кассет по вертикали"><label class="arrgap" title="Зазор между кассетами">зазор, мм <input id="arrGap" type="number" min="0" max="300" step="1" value="10" aria-label="Зазор между кассетами, мм"></label><label class="arralt"><input type="checkbox" id="arrAlt"> зеркально через одну</label><label class="arralt"><input type="checkbox" id="arrDim" checked> размеры</label><label class="arralt"><input type="checkbox" id="arrMan" checked> человек</label><output id="arrOut"></output><button class="btn ghost" type="button" id="arrQty" hidden>В заказ</button><button class="btn ghost" type="button" id="arrShot" title="Сохранить картинку для вашего клиента">📷 Картинка</button></div>
+    <div class="float arr" id="arrRow" hidden><span class="lbl">ФАСАД</span><input id="arrC" type="number" min="1" max="12" value="1" aria-label="Кассет по горизонтали"><span class="mute">×</span><input id="arrR" type="number" min="1" max="12" value="1" aria-label="Кассет по вертикали"><label class="arrgap" title="Зазор между кассетами">зазор, мм <input id="arrGap" type="number" min="0" max="300" step="1" value="10" aria-label="Зазор между кассетами, мм"></label><label class="arralt"><input type="checkbox" id="arrAlt"> <span id="arrAltT">зеркально через одну</span></label><label class="arralt"><input type="checkbox" id="arrDim" checked> размеры</label><label class="arralt"><input type="checkbox" id="arrMan" checked> человек</label><output id="arrOut"></output><button class="btn ghost" type="button" id="arrQty" hidden>В заказ</button><button class="btn ghost" type="button" id="arrShot" title="Сохранить картинку для вашего клиента">📷 Картинка</button></div>
     <div class="bl" id="ctl3d" hidden>
       <div class="float" style="position:static"><span class="lbl">ВИД</span><div class="vtabs" role="group" aria-label="Ракурс"><button type="button" data-cam="front" aria-pressed="false">Спереди</button><button type="button" data-cam="side" aria-pressed="false">Сбоку</button><button type="button" data-cam="top" aria-pressed="false">Сверху</button><button type="button" data-cam="iso" aria-pressed="true">3D</button><button type="button" data-cam="back" aria-pressed="false">Сзади</button></div></div>
       <div class="float fold" style="position:static"><button class="btn ghost" type="button" id="bPlay">▶ Сложить</button><input type="range" id="fold" min="50" max="100" value="100" aria-label="Складывание, процент"><output id="foldOut">100%</output></div>
@@ -1210,7 +1210,7 @@ function buildArray() {
   if (!T3 || !T3.root || !T3.bb) return;
   if (T3.arr) { T3.scene.remove(T3.arr); T3.arr.traverse(o => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); }
   T3.arr = new THREE.Group(); T3.scene.add(T3.arr); T3.man = null;
-  const ok = ARR_MODELS.includes(T3.model); $('#arrRow').hidden = !ok || $('#three').hidden;
+  const ok = ARR_MODELS.includes(T3.model); $('#arrRow').hidden = !ok || $('#three').hidden; $('#arrAltT').textContent = T3.model === 't008' ? 'вверх-вниз шахматкой' : 'зеркально через одну';
   const cols = ok ? Math.max(1, Math.min(12, Math.round(+$('#arrC').value || 1))) : 1, rows = ok ? Math.max(1, Math.min(12, Math.round(+$('#arrR').value || 1))) : 1;
   const gap = Math.max(0, Math.min(300, +$('#arrGap').value || 0));
   const alt = $('#arrAlt').checked, { mn, mx } = T3.bb, W = mx[0] - mn[0], H = mx[1] - mn[1], cx = (mn[0] + mx[0]) / 2;
@@ -1220,14 +1220,16 @@ function buildArray() {
   const pos = (c, r) => [c * sx + (pointy && r % 2 ? sx / 2 : 0), r * sy + (hex && !pointy && c % 2 ? sy / 2 : 0)];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     if (!r && !c) continue;
-    const g = T3.root.clone(), mir = alt && c % 2 === 1, q = pos(c, r);
-    g.position.set(q[0] + (mir ? 2 * cx : 0), q[1], 0); if (mir) g.scale.x = -1;
+    // TAJ-008 симметрична слева-направо, поэтому у неё «зеркально» = стрелки вверх-вниз шахматкой
+    const vflip = T3.model === 't008', g = T3.root.clone(), mir = alt && (vflip ? (r + c) % 2 === 1 : c % 2 === 1), q = pos(c, r);
+    if (vflip) { g.position.set(q[0], q[1] + (mir ? mn[1] + mx[1] : 0), 0); if (mir) g.scale.y = -1; }
+    else { g.position.set(q[0] + (mir ? 2 * cx : 0), q[1], 0); if (mir) g.scale.x = -1; }
     T3.arr.add(g);
   }
   const tw = (cols - 1) * sx + W + (pointy && rows > 1 ? sx / 2 : 0), th = (rows - 1) * sy + H + (hex && !pointy && cols > 1 ? sy / 2 : 0), n = cols * rows, zf = mx[2] + 2;
   const tl = pos(0, rows - 1), rt = pos(cols - 1, rows - 1); // верхняя левая и верхняя правая кассеты — для размеров одной штуки
   let x0 = mn[0], x1 = mn[0] + tw, y0 = mn[1], y1 = mn[1] + th;
-  const big = Math.max(tw, th, 1750), hT = Math.max(80, big * 0.07);
+  const big = Math.max(tw, th, T3.flat ? 0 : 1750), hT = Math.max(T3.flat ? 25 : 80, big * 0.07);
   if (ok && $('#arrDim').checked) {
     const dm = new THREE.LineBasicMaterial({ color: 0x00e692, depthTest: false, transparent: true }), D = new THREE.Group();
     const o = hT * 1.6;
@@ -1242,7 +1244,7 @@ function buildArray() {
     }
     T3.arr.add(D);
   }
-  if (ok && $('#arrMan').checked) {
+  if (ok && $('#arrMan').checked && !T3.flat) { // человек — только в виде «3D»; спереди, сбоку, сверху и сзади камера смотрит на саму модель
     const man = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0x6f807a, side: THREE.DoubleSide });
     manShape(1750).forEach(sh => man.add(new THREE.Mesh(new THREE.ShapeGeometry(sh), mat)));
     const lab = txtSprite('175 см', Math.max(60, hT * 0.8), '#9aa8a2'); lab.position.set(0, 1750 + Math.max(60, hT * 0.8) * 0.9, 0); man.add(lab);
@@ -1251,6 +1253,11 @@ function buildArray() {
   }
   T3.target.set((x0 + x1) / 2, (y0 + y1) / 2, (mn[2] + mx[2]) / 2);
   T3.dist = Math.max(x1 - x0, (y1 - y0) * 1.25, (mx[2] - mn[2]) * 3) * 2.4;
+  { // сбоку и сверху: камера по центру самих кассет, размеры фасада сбоку не видны
+    const dz = mx[2] - mn[2], cxm = mn[0] + tw / 2, cym = mn[1] + th / 2, czm = (mn[2] + mx[2]) / 2;
+    if (T3.flat && T3.camK === 'side') { T3.target.set(cxm, cym, czm); T3.dist = Math.max(th * 1.35, dz * 3) * 2.4; }
+    if (T3.flat && T3.camK === 'top') { T3.target.set(cxm, cym, czm); T3.dist = Math.max(tw * 1.7, dz * 3) * 2.4; }
+  }
   $('#arrOut').textContent = (n > 1 ? `${n} шт · ` : '') + `${Math.round(W)}×${Math.round(H)} мм` + (n > 1 ? ` · ${(tw / 1000).toFixed(2)}×${(th / 1000).toFixed(2)} м` : '');
   $('#arrQty').hidden = true;
   render3d();
@@ -1360,7 +1367,7 @@ function setFold(t) {
 }
 const CAMS = { front: [0, 0], side: [Math.PI / 2, 0], top: [0, 1.5], iso: [0.65, 0.42], back: [Math.PI, 0] };
 function camBtns(k) { document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === k)); }
-function camPreset(k) { if (!T3) return; [T3.az, T3.el] = CAMS[k]; camBtns(k); render3d(); }
+function camPreset(k) { if (!T3) return; const flat = k !== 'iso', re = !!T3.flat !== flat || /side|top/.test(k + '|' + (T3.camK || '')); T3.flat = flat; T3.camK = k; if (re) buildArray(); [T3.az, T3.el] = CAMS[k]; camBtns(k); render3d(); }
 document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => camPreset(b.dataset.cam)));
 $('#fold').addEventListener('input', e => setFold(+e.target.value / 100));
 $('#bPlay').addEventListener('click', () => {
