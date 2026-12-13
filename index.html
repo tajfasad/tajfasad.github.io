@@ -96,6 +96,15 @@ label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bott
 @media(max-width:1500px){.top .nav a{padding:12px 15px!important;font-size:17px!important}.brandlogo{height:76px!important}}
 @media(max-width:900px){.top .wrap{min-height:0!important;padding:10px 14px 6px!important}.brandlogo{height:52px!important}.top .nav a{padding:8px 13px!important;font-size:15px!important}.hsbtn{width:42px!important;height:42px!important}.hact #navAcc{padding:8px 14px!important;font-size:14px!important}}
 </style>
+<style id="zoom-v1">
+.zoomctl{position:absolute;right:16px;bottom:96px;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:12px;background:rgba(9,41,31,.92);border:1px solid #245244;z-index:6}
+.zoomctl button{min-width:38px;min-height:34px;padding:0 8px;border-radius:9px;border:1px solid #2f6a57;background:#04110c;color:#f0f2f3;font:700 16px Inter,sans-serif;cursor:pointer}
+.zoomctl button:hover{border-color:#00e692;color:#00e692}
+.zoomctl span{margin-left:4px;white-space:nowrap}
+.stage svg#viewSvg{touch-action:none}
+.ws.pane-open .zoomctl{right:calc(min(380px,42%) + 28px)}
+@media(max-width:900px){.zoomctl{bottom:auto;top:60px;right:8px}.zoomctl span{display:none}}
+</style>
 </head>
 <body>
 
@@ -278,6 +287,7 @@ html{scroll-padding-top:76px}
     <div class="float layers" id="layers" hidden></div>
     <div class="errpill" id="err" role="alert"></div>
     <div class="float busy" id="busy" hidden>Считаем на сервере…</div>
+    <div class="float zoomctl" id="zoomCtl" hidden><button type="button" data-z="in" aria-label="Приблизить">+</button><button type="button" data-z="out" aria-label="Отдалить">−</button><button type="button" data-z="fit" aria-label="Показать целиком" id="zoomPct">100%</button><span class="small mute">колесо мыши — масштаб, тяните — сдвиг</span></div>
 
     <aside class="pane" id="pane" aria-label="Панель">
       <header><h3 id="paneTitle">Параметры</h3><button type="button" id="paneClose" aria-label="Закрыть панель">×</button></header>
@@ -773,7 +783,37 @@ function boxSvg(p) {
   <text x="${W/2}" y="${H/2 + fs*0.35}" text-anchor="middle" font-family="Unbounded" font-weight="700" font-size="${Math.min(fs*1.3, H*0.22)}" fill="#fff">ВЫВЕСКА</text>
   <g font-family="Manrope" font-weight="700" font-size="${fs*0.8}" fill="var(--mute)" text-anchor="middle"><text x="${W/2}" y="${H + fs*1.3}">${fmt(W)} мм</text><text x="${-fs*0.5}" y="${H/2}" transform="rotate(-90 ${-fs*0.5} ${H/2})">${fmt(H)} мм</text><text x="${W + ox*0.5 + fs*0.9}" y="${-oy*0.5}" text-anchor="start">${fmt(D)} мм</text></g></svg>`;
 }
-const setSvg = x => { $('#viewSvg').outerHTML = x.replace('<svg ', '<svg id="viewSvg" role="img" aria-label="Предпросмотр" '); };
+const setSvg = x => { $('#viewSvg').outerHTML = x.replace('<svg ', '<svg id="viewSvg" role="img" aria-label="Предпросмотр" '); zmApply(); };
+/* Развёртка и раскладка: масштаб колесом мыши (к курсору), сдвиг мышью, двойной клик — целиком */
+const ZM = { k: 1, cx: null, cy: null, v: '' };
+function zmBase(sv) { const b = (sv.dataset.base || sv.getAttribute('viewBox') || '').split(/[ ,]+/).map(Number); return b.length === 4 && b[2] > 0 ? b : null; }
+function zmApply() {
+  const sv = $('#viewSvg'), zc = $('#zoomCtl'); if (!sv) return;
+  const b = zmBase(sv); if (zc) zc.hidden = !b || view === 'box' || !!soon; if (!b) return;
+  sv.dataset.base = b.join(' ');
+  if (ZM.v !== view) { ZM.k = 1; ZM.cx = null; ZM.v = view; }
+  if (ZM.cx == null || ZM.k <= 1.0001) { ZM.k = 1; ZM.cx = b[0] + b[2] / 2; ZM.cy = b[1] + b[3] / 2; }
+  const w = b[2] / ZM.k, h = b[3] / ZM.k;
+  sv.setAttribute('viewBox', [ZM.cx - w / 2, ZM.cy - h / 2, w, h].join(' '));
+  sv.style.cursor = ZM.k > 1 ? 'grab' : 'zoom-in';
+  const zp = $('#zoomPct'); if (zp) zp.textContent = Math.round(ZM.k * 100) + '%';
+}
+function zmAt(f, clientX, clientY) {
+  const sv = $('#viewSvg'), b = sv && zmBase(sv); if (!b) return;
+  let mx = ZM.cx, my = ZM.cy;
+  if (clientX != null && sv.getScreenCTM()) { const pt = sv.createSVGPoint(); pt.x = clientX; pt.y = clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); mx = q.x; my = q.y; }
+  const k2 = Math.max(1, Math.min(16, ZM.k * f)), r = ZM.k / k2;
+  ZM.cx = mx - (mx - ZM.cx) * r; ZM.cy = my - (my - ZM.cy) * r; ZM.k = k2; zmApply();
+}
+(function () {
+  const st = $('#stage'); let drag = null;
+  st.addEventListener('wheel', e => { if (view === 'box' || soon || !e.target.closest('#viewSvg')) return; e.preventDefault(); zmAt(e.deltaY < 0 ? 1.18 : 1 / 1.18, e.clientX, e.clientY); }, { passive: false });
+  st.addEventListener('pointerdown', e => { const sv = e.target.closest('#viewSvg'); if (!sv || view === 'box' || ZM.k <= 1 || e.button) return; drag = { x: e.clientX, y: e.clientY, cx: ZM.cx, cy: ZM.cy, s: sv.getScreenCTM().a }; sv.style.cursor = 'grabbing'; e.preventDefault(); });
+  window.addEventListener('pointermove', e => { if (!drag) return; ZM.cx = drag.cx - (e.clientX - drag.x) / drag.s; ZM.cy = drag.cy - (e.clientY - drag.y) / drag.s; zmApply(); });
+  window.addEventListener('pointerup', () => { if (drag) { drag = null; zmApply(); } });
+  st.addEventListener('dblclick', e => { if (e.target.closest('#viewSvg') && view !== 'box') { ZM.k = 1; ZM.cx = null; zmApply(); } });
+  $('#zoomCtl').addEventListener('click', e => { const z = e.target.closest('[data-z]'); if (!z) return; if (z.dataset.z === 'fit') { ZM.k = 1; ZM.cx = null; zmApply(); } else zmAt(z.dataset.z === 'in' ? 1.4 : 1 / 1.4); });
+})();
 const lockSvg = (msg, sub) => `<svg xmlns="${SVGNS}" viewBox="0 0 600 340"><rect x="110" y="40" width="380" height="220" rx="16" fill="var(--s1)" fill-opacity=".35" stroke="var(--line)" stroke-width="2" stroke-dasharray="8 6"/><g transform="translate(300 118)" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"><rect x="-28" y="-2" width="56" height="42" rx="7" fill="var(--acc)" fill-opacity=".14"/><path d="M-17 -2v-13a17 17 0 0 1 34 0v13"/></g><text x="300" y="205" text-anchor="middle" fill="var(--ink)" font-family="Manrope,sans-serif" font-weight="800" font-size="17">${esc(msg)}</text><text x="300" y="232" text-anchor="middle" fill="var(--mute)" font-family="Manrope,sans-serif" font-weight="600" font-size="13">${esc(sub || '')}</text></svg>`;
 function silhouetteSvg(n) {
   if (!n.per) return lockSvg('Изделие не помещается на этот лист', 'Выберите лист крупнее');
@@ -1049,7 +1089,7 @@ function renderCat() {
   $('#bKp').disabled = !!soon;
   ['#stats', '#smeta', '#diag'].forEach(id => $(id).hidden = !!soon);
 }
-function setView(v) { view = v; document.querySelectorAll('.vtabs button[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); }
+function setView(v) { view = v; const zc = $('#zoomCtl'); if (zc && v === 'box') zc.hidden = true; document.querySelectorAll('.vtabs button[data-v]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === v)); }
 function buildRelief(kind) {
   if (!T3) init3d();
   if (T3.root) { T3.scene.remove(T3.root); T3.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } if (T3.arr) { T3.scene.remove(T3.arr); T3.arr = null; } T3.bb = null; $('#arrRow').hidden = true;
