@@ -1278,6 +1278,7 @@ function kpLines(showMarg) {
   const sum = rows.reduce((a, r) => a + r[1], 0); rows[0][1] += Math.round(calc.client) - sum;
   return { rows, total: Math.round(calc.client), qty: q, sheets: calc.n.sheets, per: Math.round(calc.client / q) };
 }
+function fmtPhone(t) { t = String(t || '').trim(); const d = t.replace(/\D/g, ''); if (/^992\d{9}$/.test(d)) return '+992 ' + d.slice(3, 5) + ' ' + d.slice(5, 8) + ' ' + d.slice(8, 10) + ' ' + d.slice(10); if (/^\d{9}$/.test(d) && t.indexOf('+') < 0) return '+992 ' + d.slice(0, 2) + ' ' + d.slice(2, 5) + ' ' + d.slice(5, 7) + ' ' + d.slice(7); if (/^\d{10,}$/.test(t)) return '+' + t; return t; }
 async function shotFacade(sig) {
   if (!T3) return; const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), imgReady(FAC_IMG), logo ? imgReady(logo) : 0]);
   const src = snap3d(), W0 = src.width, H0 = src.height, bar = Math.round(Math.max(150, Math.min(260, H0 * 0.17))), hh = Math.round(bar * 1.15);
@@ -1295,7 +1296,7 @@ async function shotFacade(sig) {
     const cw = Math.min(room * 0.45, bar * 2.6);
     x.fillStyle = '#9fb3ab'; x.font = `600 ${Math.round(bar * 0.1)}px Manrope, Arial, sans-serif`; x.fillText('Ваш специалист', lx, H + bar * 0.24);
     if (sig.name) { x.fillStyle = '#fff'; const f = `800 ${Math.round(bar * 0.16)}px Manrope, Arial, sans-serif`; x.fillText(fit(sig.name, f, cw), lx, H + bar * 0.47); }
-    if (sig.phone) { x.fillStyle = '#00e692'; const f = `800 ${Math.round(bar * 0.17)}px Manrope, Arial, sans-serif`; x.fillText(fit('☎ ' + sig.phone, f, cw), lx, H + bar * (sig.name ? 0.73 : 0.55)); }
+    if (sig.phone) { x.fillStyle = '#00e692'; const f = `800 ${Math.round(bar * 0.17)}px Manrope, Arial, sans-serif`; x.fillText(fit('☎ ' + fmtPhone(sig.phone), f, cw), lx, H + bar * (sig.name ? 0.73 : 0.55)); }
     lx += cw + pad; x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(lx - pad / 2, H + bar * 0.2, 2, bar * 0.6);
   }
   const mw = qx - pad - ctaW - lx - pad;
@@ -1568,7 +1569,7 @@ async function kpPdf(o) {
   const fy = H - 230; x.fillStyle = '#081a13'; x.fillRect(0, fy, W, 230); x.fillStyle = '#00e692'; x.fillRect(0, fy, W, 4);
   x.fillStyle = '#9fb3ab'; x.font = F(600, 22); x.fillText('Ваш специалист', M, fy + 60);
   if (o.name) { x.fillStyle = '#fff'; x.font = F(800, 36); x.fillText(o.name, M, fy + 108); }
-  if (o.phone) { x.fillStyle = '#00e692'; x.font = F(800, 38); x.fillText('☎ ' + o.phone, M, fy + (o.name ? 162 : 120)); }
+  if (o.phone) { x.fillStyle = '#00e692'; x.font = F(800, 38); x.fillText('☎ ' + fmtPhone(o.phone), M, fy + (o.name ? 162 : 120)); }
   const qs = 170, qx = W - M - qs, qy = fy + 30; x.fillStyle = '#fff'; x.fillRect(qx - 8, qy - 8, qs + 16, qs + 16); x.imageSmoothingEnabled = false; x.drawImage(QR_IMG, qx, qy, qs, qs); x.imageSmoothingEnabled = true;
   x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = F(800, 28); x.fillText('Рассчитать свой', qx - 30, fy + 100); x.fillText('фасад онлайн', qx - 30, fy + 140); x.textAlign = 'left';
   const blob = jpegPdf(c.toDataURL('image/jpeg', 0.9), W, H), a = document.createElement('a');
