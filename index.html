@@ -946,7 +946,7 @@ function tajIcon(id) {
   return `<svg viewBox="0 0 80 60"><rect x="${L + 3}" y="${T + 3}" width="${R - L}" height="${B - T}" fill="#000" opacity=".25"/>${g}</svg>`;
 }
 /* Страница «Каталог»: новинки сверху (лист «Баннеры»), модели по группам */
-const CAT_GROUPS = [['Стандартные', ['box', 'cassette']], ['Серия TAJ — объёмные фасадные кассеты', ['t001', 't002', 't003', 't004', 't005', 't006', 'prism']], ['Кашпо', ['pot', 'pot2']]];
+const CAT_GROUPS = [['Платные: серия TAJ — объёмные фасадные кассеты', ['t001', 't002', 't003', 't004', 't005', 't006', 'prism']], ['Платные: кашпо', ['pot', 'pot2']], ['Платные: другие модели', null]];
 function renderCatalogPage(visible, card, pic, flatIcon, msub) {
   const el = $('#catAll'); if (!el) return;
   const news = (banners || []).filter(b => b && b.text);
@@ -955,9 +955,13 @@ function renderCatalogPage(visible, card, pic, flatIcon, msub) {
   const tile = id => { const own = me && mOwned(id) && mPrice(id), free = !mPrice(id);
     return `<div class="ctile"><button type="button" class="cpic" data-cm="${id}" aria-label="Открыть ${esc(MUI[id].title)} в студии">${pic(id, flatIcon(id))}</button>
       <div class="cbody"><b>${esc(MUI[id].title)}</b>${MUI[id].sub ? `<span class="small mute">${esc(MUI[id].sub)}</span>` : ''}
-      <span class="cprice">${own ? '<span style="color:var(--ok)">✓ Куплено навсегда</span>' : free ? 'Бесплатно' : mPrice(id) + ' сом · навсегда'}</span>
+      <span class="cprice">${own ? '<span style="color:var(--ok)">✓ Куплено навсегда</span>' : free ? '<span style="color:var(--ok)">✓ Бесплатно — уже у вас</span>' : mPrice(id) + ' сом · один раз и навсегда'}</span>
       <div class="dl" style="margin:6px 0 0"><button class="btn ghost" type="button" data-cm="${id}">Открыть в 3D</button>${!own && !free && !emp ? `<button class="btn" type="button" data-cb="${id}">Купить</button>` : ''}</div></div></div>`; };
-  el.innerHTML = CAT_GROUPS.map(g => { const ids = g[1].filter(id => visible.indexOf(id) >= 0); return ids.length ? `<h3 class="cgh">${esc(g[0])}</h3><div class="cgrid">${ids.map(tile).join('')}</div>` : ''; }).join('') +
+  // бесплатные (цена 0 на листе «Модели») — сразу у всех клиентов; остальные — в платном разделе
+  const freeIds = visible.filter(id => !mPrice(id)), paid = visible.filter(id => mPrice(id)), used = [];
+  const groups = CAT_GROUPS.map(g => { const ids = (g[1] || paid.filter(id => used.indexOf(id) < 0)).filter(id => paid.indexOf(id) >= 0); ids.forEach(id => used.push(id)); return [g[0], ids]; });
+  el.innerHTML = (freeIds.length ? `<h3 class="cgh">Стандартные — бесплатно, уже у вас</h3><p class="small mute" style="margin:-6px 0 10px">Открывайте и пользуйтесь сразу, покупать не нужно. Платите только за раскрой листа.</p><div class="cgrid">${freeIds.map(tile).join('')}</div>` : '') +
+    groups.map(g => g[1].length ? `<h3 class="cgh">${esc(g[0])}</h3><div class="cgrid">${g[1].map(tile).join('')}</div>` : '').join('') +
     `<h3 class="cgh">Скоро</h3><div class="cgrid">${SOON.map(x => `<div class="ctile soon"><div class="cpic">${pic(x[0], flatIcon())}</div><div class="cbody"><b>${esc(x[1])}</b><span class="small mute">3D-просмотр, развёртка готовится</span></div></div>`).join('')}<div class="ctile"><a class="cpic" href="#tool" id="catPhoto2" aria-label="Заказ по фото"><svg viewBox="0 0 80 60"><rect x="14" y="12" width="52" height="38" rx="5" fill="none" stroke="var(--acc)" stroke-width="2"/><circle cx="40" cy="31" r="9" fill="none" stroke="var(--acc)" stroke-width="2"/></svg></a><div class="cbody"><b>Нет нужной модели?</b><span class="small mute">Пришлите фото — сделаем модель под вас</span></div></div></div>`;
   document.querySelectorAll('#catalog [data-cm]').forEach(b => b.addEventListener('click', () => { go('tool'); selectModel(b.dataset.cm); }));
   document.querySelectorAll('#catalog [data-cb]').forEach(b => b.addEventListener('click', () => {
@@ -973,11 +977,11 @@ function renderCat() {
   const potIcon = two => `<svg viewBox="0 0 80 60"><polygon points="${two ? '22,8 58,8 64,30 52,54 28,54 16,30' : '20,8 60,8 52,54 28,54'}" fill="#1fae64" fill-opacity=".85" stroke="#0c2019" stroke-width="1.4" stroke-linejoin="round"/><path d="M40 8 V54 ${two ? 'M16 30 H64' : ''}" stroke="#0c2019" stroke-width="1" stroke-dasharray="3 2" fill="none"/></svg>`;
   const prismIcon = () => `<svg viewBox="0 0 80 60"><g stroke="#0c2019" stroke-width="1" stroke-linejoin="round"><polygon points="28,4 52,4 38,14" fill="#cfd4d8"/><polygon points="28,4 38,14 42,46 28,56" fill="#f2f4f5"/><polygon points="52,4 52,56 42,46 38,14" fill="#8a9096"/><polygon points="28,56 52,56 42,46" fill="#b2b7bc"/></g></svg>`;
   const pic = (id, fb) => { if (isTaj(id)) return tajIcon(id); if (id === 'prism') return prismIcon(); if (isPot(id)) return potIcon(id === 'pot2'); const u = thumb(id); return u ? `<img alt="" src="${u}">` : fb; };
-  const msub = id => mOwned(id) && mPrice(id) ? '<small style="color:var(--ok)">✓ Модель ваша</small>' : mPrice(id) ? `<small>Модель ${mPrice(id)} сом · 3D бесплатно</small>` : '<small>3D, развёртка, DXF</small>';
+  const msub = id => mOwned(id) && mPrice(id) ? '<small style="color:var(--ok)">✓ Модель ваша</small>' : mPrice(id) ? `<small>Модель ${mPrice(id)} сом · 3D бесплатно</small>` : '<small style="color:var(--ok)">✓ Бесплатно — ваша модель</small>';
   const visible = Object.keys(MUI).filter(id => !modelCfg[id] || modelCfg[id].show !== false);
-  const mine = visible.filter(id => me && (mOwned(id) || !mPrice(id)));
+  const mine = visible.filter(id => !mPrice(id) || (me && mOwned(id)));
   const studioList = mine.indexOf(model) < 0 && MUI[model] ? [model].concat(mine) : mine;
-  $('#cat').innerHTML = (me ? '' : '<p class="xnote" style="grid-column:1/-1;margin:0 0 6px">Войдите — здесь будут ваши купленные модели. Сейчас открыта модель для просмотра в 3D.</p>') +
+  $('#cat').innerHTML = (me ? '' : '<p class="xnote" style="grid-column:1/-1;margin:0 0 6px">Бесплатные модели — сразу ваши. Войдите — здесь появятся и купленные.</p>') +
     studioList.map(id => card(id, MUI[id].title, mine.indexOf(id) < 0 ? (mPrice(id) ? `<small>Модель ${mPrice(id)} сом · 3D бесплатно</small>` : '<small>Просмотр</small>') : msub(id), pic(id, flatIcon(id)), `data-model="${id}"`)).join('') +
     `<a class="mcard" href="#catalog" id="catAllLink"><svg viewBox="0 0 80 60"><rect x="10" y="8" width="26" height="20" rx="3" fill="none" stroke="var(--acc)" stroke-width="2"/><rect x="44" y="8" width="26" height="20" rx="3" fill="none" stroke="var(--acc)" stroke-width="2"/><rect x="10" y="34" width="26" height="20" rx="3" fill="none" stroke="var(--acc)" stroke-width="2"/><path d="M48 44h18M60 38l6 6-6 6" fill="none" stroke="var(--acc)" stroke-width="2"/></svg><span>Весь каталог</span><small>Все модели, новинки и цены</small></a>`;
   $('#cat').insertAdjacentHTML('beforeend', `<button type="button" class="mcard" id="catPhoto"><svg viewBox="0 0 80 60"><rect x="14" y="12" width="52" height="38" rx="5" fill="none" stroke="var(--acc)" stroke-width="2"/><circle cx="40" cy="31" r="9" fill="none" stroke="var(--acc)" stroke-width="2"/><path d="M30 12l3-5h14l3 5" fill="none" stroke="var(--acc)" stroke-width="2"/></svg><span>Нет нужной модели?</span><small>Загрузите картинку — подберём или сделаем</small></button>`);
