@@ -437,13 +437,14 @@ html{scroll-padding-top:76px}
   <h2>Тарифы: модель покупаете один раз, раскрой — 10 сомони за лист</h2>
   <p class="mute">3D и смета — бесплатно. Абонплата открывает кабинет и заказ раскроя. Модель покупаете один раз и пользуетесь всегда. Оплата по QR из любого банковского приложения Таджикистана.</p>
   <div class="plans">
-    <div class="plan"><h3>Бесплатно</h3><div class="price">0</div><ul><li>Каталог и 3D со своими размерами</li><li>Смета и КП для заказчика</li><li>Пробник и калибровка станка</li><li>Первый раскрой — бесплатно после калибровки</li></ul><a class="btn" href="#account">Зарегистрироваться</a></div>
-    <div class="plan"><h3>Абонплата</h3><div class="price"><span data-price="sub">30</span> <small>сом / месяц</small></div><ul><li>Кабинет и ваш станок</li><li>Покупка моделей</li><li>Заказ раскроя листа</li><li>Закончилась — купленные модели остаются за вами</li></ul><button class="btn" type="button" data-buy="sub">Оплатить месяц</button></div>
+    <div class="plan"><h3>Бесплатно</h3><div class="price">0</div><ul><li>Каталог и 3D со своими размерами</li><li>Смета и картинка фасада с вашим телефоном</li><li>Пробник и калибровка станка</li><li>Первый раскрой — бесплатно после калибровки</li></ul><a class="btn" href="#account">Зарегистрироваться</a></div>
+    <div class="plan"><h3>Абонплата</h3><div class="price"><span data-price="sub">30</span> <small>сом / месяц</small></div><ul><li>Кабинет и ваш станок</li><li>Покупка моделей</li><li>Заказ раскроя листа</li><li><span data-price="kpFree">5</span> КП в PDF в месяц бесплатно</li><li>Закончилась — купленные модели остаются за вами</li></ul><button class="btn" type="button" data-buy="sub">Оплатить месяц</button></div>
     <div class="plan"><h3>Модель</h3><div class="price"><small>цена по сложности</small></div><ul><li>Покупается один раз — навсегда</li><li>Любые размеры и количество</li><li>Цена указана в каталоге у каждой модели</li></ul><a class="btn" href="#catalog">Смотреть каталог</a></div>
     <div class="plan hot"><h3>Раскрой листа</h3><div class="price"><span data-price="file">10</span> <small>сом / лист</small></div><ul><li>Файл G-code для вашего станка</li><li>Развёртка с пазами и раскладка на лист</li><li>Скачать повторно — бесплатно, до 3 раз</li></ul><button class="btn" type="button" data-buy="file">Заказать раскрой</button></div>
     <div class="plan"><h3>Цех</h3><div class="price"><span data-price="ceh">1 990</span> <small>сом / год</small></div><ul><li>До <span data-price="seats">5</span> сотрудников со своими входами</li><li>Модель покупается один раз на весь цех</li><li>Общий счёт: раскрои сотрудников списываются с него</li><li>Владелец видит каждый раскрой и может включить разрешение</li><li>Ещё сотрудник — <span data-price="seat">100</span> сом / год</li></ul><button class="btn" type="button" data-buy="ceh">Подключить Цех</button></div>
   </div>
-  <p style="margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Гарантия: файл подойдёт — или вернём деньги.</b> <span class="mute">Если в течение <span data-price="claimDays">7</span> дней деталь из нашего файла не собирается — сообщите в кабинете с фото. Техник проверит за 24 часа: исправим файл и дадим бесплатный раскрой или вернём деньги за раскрой или модель. Условие — станок прошёл калибровку пробником.</span></p>
+  <p style="margin-top:18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Ваш счёт.</b> <span class="mute">Пополните счёт один раз в кабинете — раскрои (<span data-price="file">10</span> сом) и коммерческие предложения в PDF (<span data-price="kp">10</span> сом, с абонплатой <span data-price="kpFree">5</span> в месяц бесплатно) списываются с него сами, без оплаты по QR каждый раз. Картинка фасада с логотипом — всегда бесплатно.</span></p>
+  <p style="margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:12px"><b>Гарантия: файл подойдёт — или вернём деньги.</b> <span class="mute">Если в течение <span data-price="claimDays">7</span> дней деталь из нашего файла не собирается — сообщите в кабинете с фото. Техник проверит за 24 часа: исправим файл и дадим бесплатный раскрой или вернём деньги за раскрой или модель. Условие — станок прошёл калибровку пробником.</span></p>
 </div></section>
 
 <style>
@@ -946,7 +947,7 @@ function buyLabel() {
   if (w.freeAvail) return 'Первый раскрой бесплатно';
   if (w.credits > 0) return `Бесплатный раскрой по гарантии · осталось ${w.credits}`;
   if (w.payer === 'ceh') return w.ask ? `Отправить владельцу на разрешение · ${w.price || prices.file} сом` : `Раскрой со счёта цеха · ${w.price || prices.file} сом`;
-  if (w.payer === 'ceh-own' && (w.balance || 0) >= (w.price || prices.file)) return `Раскрой со счёта цеха · ${w.price || prices.file} сом`;
+  if (w.payer !== 'ceh' && (w.balance || 0) >= (w.price || prices.file)) return `Раскрой со счёта · ${w.price || prices.file} сом`;
   return `Заказать раскрой листа · ${w.price || prices.file} сом`;
 }
 function lockState() {
@@ -1460,7 +1461,7 @@ const qrPlaceholder = (() => { let r = '', seed = 7; for (let y = 0; y < 29; y++
 async function buy(kind, ref, extra) {
   if (!me) { go('account'); toast('Сначала зарегистрируйтесь или войдите'); return; }
   if (kind === 'topup' && !(extra && extra.amount)) {
-    modal(`<h3>Пополнить счёт цеха</h3><p class="small mute">С этого счёта списываются раскрои ваших сотрудников — ${fmt(prices.file)} сом за лист.</p>
+    modal(`<h3>Пополнить счёт</h3><p class="small mute">${wallet && wallet.payer === 'ceh-own' ? 'С этого счёта списываются раскрои ваших сотрудников' : 'Со счёта списываются раскрои'} — ${fmt(prices.file)} сом за лист — и коммерческие предложения в PDF — ${fmt(prices.kp || 10)} сом.</p>
       <div class="dl">${[100, 200, 500].map(v => `<button class="btn ghost" type="button" data-amt="${v}">${v} сом</button>`).join('')}</div>
       <label for="amtIn" style="display:block;margin-top:10px">Или своя сумма, сом</label><input id="amtIn" type="number" min="${prices.minTopup || 50}" step="10" value="200">
       <div class="dl" style="margin-top:10px"><button class="btn red" type="button" id="amtGo">Получить QR для оплаты</button></div>`);
@@ -1492,7 +1493,7 @@ async function check(number, kind, label) {
     const r = await api('checkOrder', { token, number });
     if (!r.paid) { $('#chkMsg').textContent = 'Оплата ещё не отмечена. Попробуйте через несколько минут.'; return; }
     if (kind === 'file') { paidFile = { number, label: label || '' }; store.set('paidFile', paidFile); }
-    await refresh(); close(); toast({ file: 'Оплачено — развёртка и файл открыты', model: 'Модель открыта навсегда — теперь можно заказывать раскрой', sub: 'Абонплата оплачена на месяц', ceh: 'Цех подключён на год — добавьте сотрудников в кабинете', seat: 'Добавлено место в цехе', topup: 'Счёт цеха пополнен' }[kind] || 'Оплачено');
+    await refresh(); close(); toast({ file: 'Оплачено — развёртка и файл открыты', model: 'Модель открыта навсегда — теперь можно заказывать раскрой', sub: 'Абонплата оплачена на месяц', ceh: 'Цех подключён на год — добавьте сотрудников в кабинете', seat: 'Добавлено место в цехе', topup: 'Счёт пополнен' }[kind] || 'Оплачено');
     if (kind === 'file') { setView('flat'); draw(); }
     if (kind === 'file') go('tool');
   } catch (e) { $('#chkMsg').textContent = e.message; }
@@ -1575,6 +1576,21 @@ async function kpPdf(o) {
   const blob = jpegPdf(c.toDataURL('image/jpeg', 0.9), W, H), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'KP-TAJ-' + (model || 'model') + '-' + today().replace(/\./g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); toast('PDF сохранён');
 }
+/* Оплата КП: бесплатные по абонплате, потом со счёта. Одно и то же КП (те же размеры и заказчик) второй раз не списывается */
+let kpPaidKey = '';
+async function kpPay(o, go) {
+  const key = JSON.stringify([model, ids.map(i => $('#' + i).value), o.to, $('#arrC').value, $('#arrR').value, $('#arrGap').value]);
+  if (key === kpPaidKey) { close(); return go(); }
+  let q; try { q = await api('kp', { token }); } catch (e) { return toast(e.message); }
+  const doPay = async () => { try { const r = await api('kp', { token, confirm: true, params: { model, qty: calc && calc.qty, to: o.to } }); kpPaidKey = key; close(); toast(r.via); go(); refreshQuiet && refreshQuiet(); } catch (e) { toast(e.message); } };
+  if (q.free > 0) return modal(`<h3>Коммерческое предложение</h3><p>По ${q.emp ? 'подписке цеха' : 'абонплате'} это КП <b>бесплатно</b>.</p><p class="small mute">Осталось бесплатных в этом месяце: ${q.free} из ${q.limit}. Дальше — ${fmt(q.price)} сом со счёта.</p><div class="dl"><button class="btn red" type="button" id="kpOk">Сделать КП</button></div>`), $('#kpOk').addEventListener('click', doPay);
+  const enough = q.balance >= q.price;
+  modal(`<h3>Коммерческое предложение — ${fmt(q.price)} сом</h3><p>${q.emp ? 'На счёте цеха' : 'На вашем счёте'}: <b>${fmt(q.balance)} сом</b>.${enough ? ` После списания останется ${fmt(q.balance - q.price)} сом.` : ''}</p>
+    ${q.active ? '' : `<p class="small mute">С абонплатой (${fmt(prices.sub)} сом в месяц) — ${q.limit} КП в месяц бесплатно.</p>`}
+    <div class="dl">${enough ? `<button class="btn red" type="button" id="kpOk">Списать ${fmt(q.price)} сом и сделать КП</button>` : q.emp ? '<p class="small">Попросите владельца цеха пополнить счёт.</p>' : `<button class="btn red" type="button" id="kpTop">Пополнить счёт</button>`}</div>`);
+  if ($('#kpOk')) $('#kpOk').addEventListener('click', doPay);
+  if ($('#kpTop')) $('#kpTop').addEventListener('click', () => { close(); buy('topup'); });
+}
 $('#bKp').addEventListener('click', () => {
   if (!pv || !calc || !calc.n.per || !me) return;
   const sg = store.get('sig', null) || { name: me.name || '', phone: me.phone ? '+' + String(me.phone).replace(/^\+/, '') : '' }, L = kpLines(false);
@@ -1585,8 +1601,9 @@ $('#bKp').addEventListener('click', () => {
     <label class="chk" style="margin-top:10px"><input type="checkbox" id="kpMarg"> Показать наценку отдельной строкой</label>
     <p class="xnote">Обычно наценку не показывают: она уже распределена по строкам материала, фрезеровки и сборки.</p>
     <div class="dl" style="margin-top:10px"><button class="btn red" type="button" id="bKpPdf">Скачать PDF</button><button class="btn ghost" type="button" id="bKpCopy">Текст для WhatsApp / Telegram</button></div>`);
-  $('#bKpPdf').addEventListener('click', () => { const o = { to: $('#kpTo').value.trim(), name: $('#kpName').value.trim(), phone: $('#kpPhone').value.trim(), marg: $('#kpMarg').checked }; store.set('kpTo', o.to); store.set('sig', Object.assign({}, store.get('sig', {}), { name: o.name, phone: o.phone })); close(); kpPdf(o); });
-  $('#bKpCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(kp); toast('Скопировано'); } catch (e) { saveFile('KP.txt', kp, 'text/plain'); } });
+  const opts = () => { const o = { to: $('#kpTo').value.trim(), name: $('#kpName').value.trim(), phone: $('#kpPhone').value.trim(), marg: $('#kpMarg').checked }; store.set('kpTo', o.to); store.set('sig', Object.assign({}, store.get('sig', {}), { name: o.name, phone: o.phone })); return o; };
+  $('#bKpPdf').addEventListener('click', () => { const o = opts(); kpPay(o, () => kpPdf(o)); });
+  $('#bKpCopy').addEventListener('click', () => { const o = opts(); kpPay(o, async () => { try { await navigator.clipboard.writeText(kp); toast('Текст КП скопирован'); } catch (e) { saveFile('KP.txt', kp, 'text/plain'); } }); });
 });
 document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => b.dataset.buy === 'file' ? (go('tool'), buy('file')) : !me ? (go('account'), toast('Сначала зарегистрируйтесь или войдите')) : buy(b.dataset.buy)));
 
@@ -1638,8 +1655,8 @@ function renderAcc() {
     <div class="dl" style="margin:0">${owned ? `<button class="btn ghost" type="button" data-open="${id}">Открыть</button>` : `<button class="btn ghost" type="button" data-open="${id}">3D</button>${emp ? '' : `<button class="btn" type="button" data-bm="${id}">Купить</button>`}`}</div></div>`;
   const payBtns = emp ? `<p class="small mute">Оплаты цеха — подписку, модели и счёт — делает владелец. Ваши раскрои списываются со счёта цеха${w.ask ? ' после его разрешения' : ''}.</p>`
     : own ? `<div class="dl"><button class="btn red" type="button" data-b="topup">Пополнить счёт цеха</button><button class="btn ghost" type="button" data-b="ceh">Продлить Цех — ${fmt(prices.ceh)} сом</button><button class="btn ghost" type="button" data-b="seat">+1 сотрудник — ${fmt(prices.seat)} сом</button></div>`
-    : `<div class="dl"><button class="btn red" type="button" data-b="sub">${me.active ? 'Продлить абонплату' : 'Оплатить абонплату'} — ${fmt(prices.sub)} сом / мес</button><button class="btn ghost" type="button" data-b="ceh">Подключить Цех — ${fmt(prices.ceh)} сом / год</button></div>`;
-  $('#accBox').innerHTML = `<h3>Оплата</h3><p style="margin:0 0 6px">${own || emp ? 'Счёт цеха: <b>' + fmt(w.balance || 0) + ' сом</b> · ' : ''}Раскрой листа — <b>${fmt(prices.file)} сом</b>${w.credits ? ' · бесплатных раскроев по гарантии: <b>' + w.credits + '</b>' : ''}<br>${w.freeAvail ? '<span class="badge on">Первый раскрой — бесплатно</span>' : prices.firstFree && mach.calib !== 'Откалиброван' && !emp ? '<span class="small mute">Откалибруйте станок — первый раскрой будет бесплатным</span>' : ''}</p>${payBtns}
+    : `<div class="dl"><button class="btn red" type="button" data-b="topup">Пополнить счёт</button><button class="btn ghost" type="button" data-b="sub">${me.active ? 'Продлить абонплату' : 'Оплатить абонплату'} — ${fmt(prices.sub)} сом / мес</button><button class="btn ghost" type="button" data-b="ceh">Подключить Цех — ${fmt(prices.ceh)} сом / год</button></div>`;
+  $('#accBox').innerHTML = `<h3>Оплата</h3><p style="margin:0 0 6px">${own || emp ? 'Счёт цеха' : 'Ваш счёт'}: <b>${fmt(w.balance || 0)} сом</b> · КП в PDF — <b>${fmt(prices.kp || 10)} сом</b>${w.kpFree ? ` (бесплатно ещё ${w.kpFree} в этом месяце)` : ''} · Раскрой листа — <b>${fmt(prices.file)} сом</b>${w.credits ? ' · бесплатных раскроев по гарантии: <b>' + w.credits + '</b>' : ''}<br>${w.freeAvail ? '<span class="badge on">Первый раскрой — бесплатно</span>' : prices.firstFree && mach.calib !== 'Откалиброван' && !emp ? '<span class="small mute">Откалибруйте станок — первый раскрой будет бесплатным</span>' : ''}</p>${payBtns}
     ${own ? '<h3 style="margin-top:20px">Мой цех</h3><div id="cehBox" class="small mute">Загрузка…</div>' : ''}
     <h3 style="margin-top:20px">${emp ? 'Модели цеха' : own ? 'Модели цеха' : 'Мои модели'}</h3><div class="mlist">${mine.length ? mine.map(id => mrow(id, true)).join('') : '<p class="small mute">Пока нет купленных моделей</p>'}</div>
     ${rest.length ? `<h3 style="margin-top:16px">Можно купить</h3><div class="mlist">${rest.map(id => mrow(id, false)).join('')}</div>` : ''}
