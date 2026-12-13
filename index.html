@@ -1225,13 +1225,26 @@ function buildArray() {
 }
 ['arrC', 'arrR', 'arrGap', 'arrAlt', 'arrDim', 'arrMan'].forEach(id => $('#' + id).addEventListener(['arrAlt', 'arrDim', 'arrMan'].includes(id) ? 'change' : 'input', buildArray));
 $('#arrQty').addEventListener('click', () => { const n = Math.max(1, Math.round(+$('#arrC').value || 1)) * Math.max(1, Math.round(+$('#arrR').value || 1)); $('#qty').value = n; $('#qty').dispatchEvent(new Event('input', { bubbles: true })); toast(`Количество в заказе: ${n} шт`); });
-$('#arrShot').addEventListener('click', () => {
-  if (!T3) return; render3d();
-  const src = T3.r.domElement, W = src.width, H = src.height, c = document.createElement('canvas'), x = c.getContext('2d'), bar = Math.round(Math.max(56, H * 0.07));
+const SITE_URL = 'tajfasad.github.io', QR_IMG = new Image(); QR_IMG.src = 'data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOgAAADoAQAAAADN0pXVAAABWElEQVR4Xu2Y4QqDMAyEW\/H9Xznj7hLtxigOEfRY\/8xWdP28JL22R5u0ZXbzf\/et3fNbra11TTN68DL2kZvO+cyXXEUIxugRxa6RU28+M6vrngUvyKAqFBZ8jlz4v9cRHX4zcVtPidkOP\/ulPeHZHtEqpj15Gc8ZwxnP6OUq9QSNPtt8zuAdIhjMWadt9S3HsQfy5kH89F0gLwRmnUKhzl+OWvIqnstsFC65\/XhboCSnwwL10Ivw45XfKD+FWgVqFq1w1DcVRLZGJXLCWuZv+mdFMU1lCW6bv7vjKGrkNDqG+SvPHIxmlOjASG4LTfOXKy9xc2coXM94Vr5qD0h9a2\/IvuV6NO7xZZ63j2DJu51vgJO2ytg\/D+cbEJpHOhIcIvvp+06UThrLES+teVmhtS9iCtv6q8zXcYeU1sNP3+F8Q5tf1ma5Dsf1aFh\/H3rG+Nv5lV\/EzolehA18zgu8oPoAAAAASUVORK5CYII=';
+const imgReady = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; setTimeout(r, 1500); });
+$('#arrShot').addEventListener('click', async () => {
+  if (!T3) return; const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), logo ? imgReady(logo) : 0]);
+  render3d();
+  const src = T3.r.domElement, W = src.width, H = src.height, c = document.createElement('canvas'), x = c.getContext('2d'), bar = Math.round(Math.max(150, Math.min(260, H * 0.17)));
   c.width = W; c.height = H + bar; const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1f19'); gr.addColorStop(1, '#06130e'); x.fillStyle = gr; x.fillRect(0, 0, W, H + bar);
-  x.drawImage(src, 0, 0); x.fillStyle = '#00e692'; x.fillRect(0, H, W, 3); x.fillStyle = '#fff'; x.textBaseline = 'middle';
-  x.font = `800 ${Math.round(bar * 0.36)}px Manrope, Arial, sans-serif`; x.fillText('TAJ ALUCOBOND · ' + ((MUI[model] && MUI[model].title) || ''), bar * 0.4, H + bar / 2);
-  x.font = `600 ${Math.round(bar * 0.3)}px Manrope, Arial, sans-serif`; x.textAlign = 'right'; x.fillStyle = '#b9c8c1'; x.fillText($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : ''), W - bar * 0.4, H + bar / 2);
+  x.drawImage(src, 0, 0);
+  x.fillStyle = '#081a13'; x.fillRect(0, H, W, bar); x.fillStyle = '#00e692'; x.fillRect(0, H, W, 4);
+  const pad = Math.round(bar * 0.16); let lx = pad;
+  if (logo && logo.naturalWidth) { const lh = bar * 0.56, lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, lx, H + (bar - lh) / 2 + 2, lw, lh); lx += lw + pad;
+    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(lx - pad / 2, H + bar * 0.2, 2, bar * 0.6); }
+  const qs = bar - pad * 1.4, qx = W - pad - qs, qy = H + (bar - qs) / 2 + 2;
+  x.fillStyle = '#fff'; x.fillRect(qx - 6, qy - 6, qs + 12, qs + 12); x.imageSmoothingEnabled = false; x.drawImage(QR_IMG, qx, qy, qs, qs); x.imageSmoothingEnabled = true;
+  x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#fff';
+  x.font = `800 ${Math.round(bar * 0.17)}px Manrope, Arial, sans-serif`; x.fillText((MUI[model] && MUI[model].title) || 'Фасад', lx, H + bar * 0.36);
+  x.font = `600 ${Math.round(bar * 0.13)}px Manrope, Arial, sans-serif`; x.fillStyle = '#b9c8c1';
+  x.fillText($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : ''), lx, H + bar * 0.64);
+  x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = `800 ${Math.round(bar * 0.14)}px Manrope, Arial, sans-serif`; x.fillText('Рассчитать свой фасад онлайн', qx - pad, H + bar * 0.36);
+  x.fillStyle = '#fff'; x.font = `700 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`; x.fillText(SITE_URL + '  →', qx - pad, H + bar * 0.64);
   const a = document.createElement('a'); a.download = 'TAJ-fasad-' + (model || 'model') + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); toast('Картинка сохранена');
 });
 function setFold(t) {
