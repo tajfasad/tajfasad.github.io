@@ -299,8 +299,8 @@ html{scroll-padding-top:76px}
         </section>
         <section data-sec="params">
           <p class="xnote" id="guestNote" hidden style="margin:0 0 12px;padding:10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)">Сейчас показаны готовые размеры. <a href="#account" style="color:var(--acc)">Зарегистрируйтесь бесплатно</a>, чтобы вписать свои, считать смету и калибровать станок.</p>
-          <div class="blk"><h4><span>01</span>ГОТОВЫЕ РАЗМЕРЫ</h4><div class="presets" id="presets"></div></div>
-          <div class="blk"><h4><span>02</span>РАЗМЕРЫ</h4><div class="fields">
+          <div class="blk"><h4><span>01</span>БЫСТРЫЙ ВЫБОР</h4><div class="presets" id="presets"></div></div>
+          <div class="blk"><h4><span>02</span>СВОЙ РАЗМЕР</h4><div class="fields">
             <div data-f="n"><label for="n">Граней</label><select id="n"><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option><option value="8">8</option></select></div>
             <div data-f="w"><label for="w" id="wLbl">Ширина, мм</label><input id="w" type="number" inputmode="decimal" value="1200" min="50" max="6000"></div>
             <div data-f="h"><label for="h">Высота, мм</label><input id="h" type="number" inputmode="decimal" value="600" min="50" max="6000"></div>
@@ -311,21 +311,24 @@ html{scroll-padding-top:76px}
             <div data-f="rl"><label for="rl">Длина гребня, мм</label><input id="rl" type="number" inputmode="decimal" value="1200" min="0" max="3900"></div>
             <div data-f="sk"><label for="sk">Наклон гребня, мм (минус — зеркально)</label><input id="sk" type="number" inputmode="decimal" value="200" min="-1200" max="1200"></div>
             <div data-f="fz"><label for="fz" id="fzLbl">Высота рельефа, мм</label><input id="fz" type="number" inputmode="decimal" value="120" min="-400" max="500"></div>
+            <div data-f="fzd" class="full"><label for="fzAbs">Угол кассеты</label><div class="fzd"><div class="seg" role="group" aria-label="Куда угол"><button type="button" data-dir="-1">↓ Вниз</button><button type="button" data-dir="1">↑ Вверх</button></div><input id="fzAbs" type="number" inputmode="decimal" min="10" max="300" value="40" aria-label="На сколько, мм"><span class="mute">мм</span></div></div>
             <div data-f="fp"><label for="fp">Площадка сверху, % размера</label><input id="fp" type="number" inputmode="decimal" value="40" min="10" max="80"></div>
             <div data-f="fx"><label for="fx" id="fxLbl">Сдвиг по ширине, мм</label><input id="fx" type="number" inputmode="decimal" value="0" min="-900" max="900"></div>
             <div data-f="fy"><label for="fy" id="fyLbl">Сдвиг по высоте, мм</label><input id="fy" type="number" inputmode="decimal" value="0" min="-1900" max="1900"></div>
           </div></div>
-          <div class="blk"><h4><span>03</span>БОРТА И КРЕПЁЖ</h4><div class="fields">
-            <div data-f="d"><label for="d">Глубина борта, мм</label><input id="d" type="number" inputmode="decimal" value="100" min="10" max="1000"></div>
+          <div class="blk"><h4><span>03</span><em id="hMount">КРЕПЛЕНИЕ К ФАСАДУ</em></h4><div class="fields">
+            <div data-f="d"><label for="d" id="dLbl">Глубина борта, мм</label><input id="d" type="number" inputmode="decimal" value="100" min="10" max="1000"></div>
             <div data-f="lip"><label for="lip">Отбортовка, мм</label><input id="lip" type="number" inputmode="decimal" value="20" min="0"></div>
             <div data-f="bottom"><label for="bottom">Дно</label><select id="bottom"><option value="1">С дном и лапками</option><option value="0">Без дна</option></select></div>
             <div data-f="tab"><label for="tab" id="tabLbl">Лапки на углах, мм</label><input id="tab" type="number" inputmode="decimal" value="30" min="0"></div>
             <div data-f="hole"><label for="hole">Отверстия, Ø мм</label><input id="hole" type="number" inputmode="decimal" value="6" min="0"></div>
             <div data-f="step"><label for="step">Шаг отверстий, мм</label><input id="step" type="number" inputmode="decimal" value="300" min="100"></div>
           </div></div>
-          <div class="blk"><h4><span>04</span>ЗАКАЗ</h4><div class="fields">
-            <div><label for="qty">Количество, шт</label><input id="qty" type="number" inputmode="numeric" value="1" min="1" max="500"></div>
-            <div><label for="sheetSize">Лист композита</label><select id="sheetSize"><option value="1220x2440">1220 × 2440</option><option value="1500x3050">1500 × 3050</option><option value="1500x4050">1500 × 4050</option></select></div>
+          <div class="blk"><h4><span>04</span><em id="hQty">КОЛИЧЕСТВО КАССЕТ</em></h4><div class="fields">
+            <div><label for="qty">Сколько штук нужно</label><input id="qty" type="number" inputmode="numeric" value="1" min="1" max="500"></div>
+          </div></div>
+          <div class="blk"><h4><span>05</span>РАЗМЕР ЛИСТА</h4><div class="fields">
+            <div class="full"><label for="sheetSize">Лист композита, мм</label><select id="sheetSize"><option value="1220x2440">1220 × 2440</option><option value="1500x3050">1500 × 3050</option><option value="1500x4050">1500 × 4050</option></select></div>
           </div></div>
         </section>
         <section data-sec="machine">
@@ -742,15 +745,15 @@ const ids = ['n','w','wm','wb','h','hm','rd','rl','sk','fz','fp','fx','fy','bott
 const saved = store.get('form', null);
 if (saved) ids.forEach(i => { if (saved[i] != null) $('#' + i).value = saved[i]; });
 const MUI = { box: { title: 'Короб / лайтбокс', fields: ['w', 'h', 'd', 'lip', 'tab', 'k'] }, cassette: { title: 'Фасадная кассета', fields: ['w', 'h', 'd', 'tab', 'k', 'hole', 'step'] },
-  pot: { title: 'Кашпо граненое', fields: ['n', 'w', 'wb', 'h', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки для заклёпок, мм' } },
-  pot2: { title: 'Кашпо двухъярусное', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки для заклёпок, мм' } },
-  prism: { title: 'Кассета-призма', fields: ['w', 'h', 'rd', 'rl', 'sk', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм' } },
-  t001: { title: 'TAJ-001 Треугольник', sub: 'Точка внизу утоплена — три грани', fields: ['w', 'h', 'fz', 'fx', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Глубина точки внизу, мм', fx: 'Сдвиг точки от центра, мм' } },
-  t002: { title: 'TAJ-002 Пирамида', sub: 'Четыре грани к вершине', fields: ['w', 'h', 'fz', 'fx', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Высота пирамиды, мм', fx: 'Сдвиг вершины по ширине, мм', fy: 'Сдвиг вершины по высоте, мм' } },
-  t003: { title: 'TAJ-003 Усечённая пирамида', sub: 'Площадка сверху и четыре ската', fields: ['w', 'h', 'fz', 'fp', 'fx', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Высота площадки, мм', fx: 'Сдвиг площадки по ширине, мм', fy: 'Сдвиг площадки по высоте, мм' } },
-  t004: { title: 'TAJ-004 Ромб', sub: 'Ромб в центре, углы плоские', fields: ['w', 'h', 'fz', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Высота ромба, мм' } },
-  t005: { title: 'TAJ-005 Диагональ', sub: 'Излом по диагонали, угол опущен', fields: ['w', 'h', 'fz', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Угол: минус — вниз, плюс — вверх, мм' } },
-  t006: { title: 'TAJ-006 Конёк', sub: 'Два ската и конёк поперёк', fields: ['w', 'h', 'fz', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки для заклёпок, мм', fz: 'Высота конька, мм', fy: 'Сдвиг конька по высоте, мм' } } };
+  pot: { title: 'Кашпо граненое', fields: ['n', 'w', 'wb', 'h', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  pot2: { title: 'Кашпо двухъярусное', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  prism: { title: 'Кассета-призма', fields: ['w', 'h', 'rd', 'rl', 'sk', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  t001: { title: 'TAJ-001 Треугольник', sub: 'Точка внизу утоплена — три грани', fields: ['w', 'h', 'fz', 'fx', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', d: 'Глубина кассеты (борт), мм', tab: 'Лапки под заклёпки, мм', fz: 'Глубина точки внизу, мм', fx: 'Сдвиг точки от центра, мм' } },
+  t002: { title: 'TAJ-002 Пирамида', sub: 'Четыре грани к вершине', fields: ['w', 'h', 'fz', 'fx', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Высота пирамиды, мм', fx: 'Сдвиг вершины по ширине, мм', fy: 'Сдвиг вершины по высоте, мм' } },
+  t003: { title: 'TAJ-003 Усечённая пирамида', sub: 'Площадка сверху и четыре ската', fields: ['w', 'h', 'fz', 'fp', 'fx', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Высота площадки, мм', fx: 'Сдвиг площадки по ширине, мм', fy: 'Сдвиг площадки по высоте, мм' } },
+  t004: { title: 'TAJ-004 Ромб', sub: 'Ромб в центре, углы плоские', fields: ['w', 'h', 'fz', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Высота ромба, мм' } },
+  t005: { title: 'TAJ-005 Диагональ', sub: 'Излом по диагонали, угол опущен', fields: ['w', 'h', 'fzd', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Угол: минус — вниз, плюс — вверх, мм' } },
+  t006: { title: 'TAJ-006 Конёк', sub: 'Два ската и конёк поперёк', fields: ['w', 'h', 'fz', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Высота конька, мм', fy: 'Сдвиг конька по высоте, мм' } } };
 const isTaj = m => /^t\d{3}$/.test(m);
 const isPot = m => m === 'pot' || m === 'pot2';
 const ARR_MODELS = ['box', 'cassette', 'prism', 't001', 't002', 't003', 't004', 't005', 't006'];
@@ -842,11 +845,16 @@ function silhouetteSvg(n) {
   o += `<text x="${SW / 2}" y="${SH + fs * 5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.8}" fill="var(--mute)">линии реза и пазы — после заказа раскроя</text></svg>`;
   return o;
 }
+/* Угол TAJ-005: кнопки Вниз/Вверх + глубина, а в поле fz — число со знаком */
+function fzdSync() { const v = +$('#fz').value || 0, dn = v < 0; $('#fzAbs').value = Math.abs(v) || ''; document.querySelectorAll('[data-dir]').forEach(b => b.setAttribute('aria-pressed', (+b.dataset.dir < 0) === dn)); }
+function fzdSet(dir) { const a = Math.abs(+$('#fzAbs').value || 0); if (dir == null) dir = (+$('#fz').value || 0) < 0 ? -1 : 1; $('#fz').value = dir * a; $('#fz').dispatchEvent(new Event('input', { bubbles: true })); }
+document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => fzdSet(+b.dataset.dir)));
+$('#fzAbs').addEventListener('input', () => fzdSet(null));
 function update() {
   const vals = {}; ids.forEach(i => vals[i] = $('#' + i).value); store.set('form', vals);
   document.querySelectorAll('[data-f]').forEach(el => el.hidden = !MUI[model].fields.includes(el.dataset.f));
   const lb = MUI[model].labels || {}; $('#wLbl').textContent = lb.w || 'Ширина, мм'; $('#tabLbl').textContent = lb.tab || 'Лапки на углах, мм';
-  $('#fzLbl').textContent = lb.fz || 'Высота рельефа, мм'; $('#fxLbl').textContent = lb.fx || 'Сдвиг по ширине, мм'; $('#fyLbl').textContent = lb.fy || 'Сдвиг по высоте, мм';
+  $('#fzLbl').textContent = lb.fz || 'Высота рельефа, мм'; $('#dLbl').textContent = lb.d || 'Глубина борта, мм'; fzdSync(); { const cas = !/^(box|pot|pot2)$/.test(model); $('#hMount').textContent = cas ? 'Крепление к фасаду' : 'Борта и лапки'; $('#hQty').textContent = cas ? 'Количество кассет' : 'Количество изделий'; } $('#fxLbl').textContent = lb.fx || 'Сдвиг по ширине, мм'; $('#fyLbl').textContent = lb.fy || 'Сдвиг по высоте, мм';
   guestLock();
   clearTimeout(pvT); $('#busy').hidden = false;
   pvT = setTimeout(async () => {
@@ -879,7 +887,7 @@ function guestLock() {
   const g = !me;
   document.querySelectorAll('[data-sec=params] input, [data-sec=params] select, [data-sec=smeta] input').forEach(el => el.disabled = g);
   $('#guestNote').hidden = !g; $('#bKp').disabled = g || !!soon;
-  document.querySelectorAll('#presets button').forEach(b => b.disabled = g);
+  document.querySelectorAll('#presets button, [data-dir]').forEach(b => b.disabled = g);
 }
 function diagnose(g, c, fill) {
   const d = g.dims, out = [], nf = g.stats.folds, nh = g.stats.holes;
@@ -1084,7 +1092,7 @@ function renderCat() {
   $('#catPhoto').addEventListener('click', () => openPane('photo'));
   $('#cat').querySelectorAll('[data-model]').forEach(b => b.addEventListener('click', () => selectModel(b.dataset.model)));
   $('#cat').querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => { soon = b.dataset.soon; setView('box'); renderCat(); draw(); lockState(); }));
-  $('#presets').innerHTML = PRESETS[model].map((p, i) => `<button type="button" data-p="${i}">${p[0]}</button>`).join('');
+  $('#presets').innerHTML = PRESETS[model].map((p, i) => { const v = p[1], m = p[0].match(/(\d+)\s*[×x]\s*(\d+)/), top = v.w && v.h ? `${v.w} × ${v.h}` : (m ? `${m[1]} × ${m[2]}` : p[0]), sub = p[0].replace(m ? m[0] : '\u0000', '').replace(/^[\s,]+|[\s,]+$/g, ''); return `<button type="button" data-p="${i}"><b>${esc(top)}</b>${sub && sub !== top ? `<small>${esc(sub)}</small>` : ''}</button>`; }).join('');
   $('#presets').querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { soon = null; renderCat(); applyPreset(PRESETS[model][+b.dataset.p][1]); }));
   document.querySelectorAll('.vtabs button[data-v]').forEach(b => b.disabled = !!soon && b.dataset.v !== 'box');
   $('#bKp').disabled = !!soon;
@@ -1227,26 +1235,43 @@ function buildArray() {
 $('#arrQty').addEventListener('click', () => { const n = Math.max(1, Math.round(+$('#arrC').value || 1)) * Math.max(1, Math.round(+$('#arrR').value || 1)); $('#qty').value = n; $('#qty').dispatchEvent(new Event('input', { bubbles: true })); toast(`Количество в заказе: ${n} шт`); });
 const SITE_URL = 'tajfasad.github.io', QR_IMG = new Image(); QR_IMG.src = 'data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOgAAADoAQAAAADN0pXVAAABWElEQVR4Xu2Y4QqDMAyEW\/H9Xznj7hLtxigOEfRY\/8xWdP28JL22R5u0ZXbzf\/et3fNbra11TTN68DL2kZvO+cyXXEUIxugRxa6RU28+M6vrngUvyKAqFBZ8jlz4v9cRHX4zcVtPidkOP\/ulPeHZHtEqpj15Gc8ZwxnP6OUq9QSNPtt8zuAdIhjMWadt9S3HsQfy5kH89F0gLwRmnUKhzl+OWvIqnstsFC65\/XhboCSnwwL10Ivw45XfKD+FWgVqFq1w1DcVRLZGJXLCWuZv+mdFMU1lCW6bv7vjKGrkNDqG+SvPHIxmlOjASG4LTfOXKy9xc2coXM94Vr5qD0h9a2\/IvuV6NO7xZZ63j2DJu51vgJO2ytg\/D+cbEJpHOhIcIvvp+06UThrLES+teVmhtS9iCtv6q8zXcYeU1sNP3+F8Q5tf1ma5Dsf1aFh\/H3rG+Nv5lV\/EzolehA18zgu8oPoAAAAASUVORK5CYII=';
 const imgReady = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; setTimeout(r, 1500); });
-$('#arrShot').addEventListener('click', async () => {
+$('#arrShot').addEventListener('click', () => {
+  const sg = store.get('sig', null) || { name: me && me.name || '', phone: me && me.phone || '' };
+  modal(`<h3>Картинка для вашего клиента</h3><p class="small mute">Ваше имя и телефон будут на картинке — клиент сразу знает, кому звонить. Можно оставить пустым.</p>
+    <label for="sigName" style="display:block;margin-top:8px">Имя, компания или дизайнер</label><input id="sigName" maxlength="40" value="${esc(sg.name || '')}" placeholder="Например: Фаррух, студия «Фасад»">
+    <label for="sigPhone" style="display:block;margin-top:8px">Телефон</label><input id="sigPhone" type="tel" maxlength="24" value="${esc(sg.phone || '')}" placeholder="+992 …">
+    <div class="dl" style="margin-top:12px"><button class="btn red" type="button" id="sigGo">Скачать картинку</button></div>`);
+  $('#sigGo').addEventListener('click', () => { const sig = { name: $('#sigName').value.trim(), phone: $('#sigPhone').value.trim() }; store.set('sig', sig); close(); shotFacade(sig); });
+});
+async function shotFacade(sig) {
   if (!T3) return; const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), logo ? imgReady(logo) : 0]);
   render3d();
   const src = T3.r.domElement, W = src.width, H = src.height, c = document.createElement('canvas'), x = c.getContext('2d'), bar = Math.round(Math.max(150, Math.min(260, H * 0.17)));
   c.width = W; c.height = H + bar; const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1f19'); gr.addColorStop(1, '#06130e'); x.fillStyle = gr; x.fillRect(0, 0, W, H + bar);
   x.drawImage(src, 0, 0);
+  const pad = Math.round(bar * 0.16);
+  if (logo && logo.naturalWidth) { const lh = Math.max(56, Math.min(120, H * 0.09)), lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, pad, pad, lw, lh); }
   x.fillStyle = '#081a13'; x.fillRect(0, H, W, bar); x.fillStyle = '#00e692'; x.fillRect(0, H, W, 4);
-  const pad = Math.round(bar * 0.16); let lx = pad;
-  if (logo && logo.naturalWidth) { const lh = bar * 0.56, lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, lx, H + (bar - lh) / 2 + 2, lw, lh); lx += lw + pad;
-    x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(lx - pad / 2, H + bar * 0.2, 2, bar * 0.6); }
-  const qs = bar - pad * 1.4, qx = W - pad - qs, qy = H + (bar - qs) / 2 + 2;
+  x.textBaseline = 'middle'; x.textAlign = 'left'; let lx = pad;
+  const fit = (t, f, max) => { x.font = f; let s = t; while (s.length > 3 && x.measureText(s).width > max) s = s.slice(0, -2); return s === t ? t : s + '…'; };
+  const qs = bar - pad * 1.4, qx = W - pad - qs, qy = H + (bar - qs) / 2 + 2, ctaW = Math.min(W * 0.26, bar * 1.9);
+  const hasSig = sig && (sig.name || sig.phone), room = qx - pad - ctaW - lx - pad;
+  if (hasSig) {
+    const cw = Math.min(room * 0.45, bar * 2.6);
+    x.fillStyle = '#9fb3ab'; x.font = `600 ${Math.round(bar * 0.1)}px Manrope, Arial, sans-serif`; x.fillText('Ваш специалист', lx, H + bar * 0.24);
+    if (sig.name) { x.fillStyle = '#fff'; const f = `800 ${Math.round(bar * 0.16)}px Manrope, Arial, sans-serif`; x.fillText(fit(sig.name, f, cw), lx, H + bar * 0.47); }
+    if (sig.phone) { x.fillStyle = '#00e692'; const f = `800 ${Math.round(bar * 0.17)}px Manrope, Arial, sans-serif`; x.fillText(fit('☎ ' + sig.phone, f, cw), lx, H + bar * (sig.name ? 0.73 : 0.55)); }
+    lx += cw + pad; x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(lx - pad / 2, H + bar * 0.2, 2, bar * 0.6);
+  }
+  const mw = qx - pad - ctaW - lx - pad;
+  x.fillStyle = '#fff'; x.fillText(fit((MUI[model] && MUI[model].title) || 'Фасад', `800 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`, mw), lx, H + bar * 0.38);
+  x.fillStyle = '#b9c8c1';
+  x.fillText(fit($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : ''), `600 ${Math.round(bar * 0.115)}px Manrope, Arial, sans-serif`, mw), lx, H + bar * 0.64);
   x.fillStyle = '#fff'; x.fillRect(qx - 6, qy - 6, qs + 12, qs + 12); x.imageSmoothingEnabled = false; x.drawImage(QR_IMG, qx, qy, qs, qs); x.imageSmoothingEnabled = true;
-  x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#fff';
-  x.font = `800 ${Math.round(bar * 0.17)}px Manrope, Arial, sans-serif`; x.fillText((MUI[model] && MUI[model].title) || 'Фасад', lx, H + bar * 0.36);
-  x.font = `600 ${Math.round(bar * 0.13)}px Manrope, Arial, sans-serif`; x.fillStyle = '#b9c8c1';
-  x.fillText($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : ''), lx, H + bar * 0.64);
-  x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = `800 ${Math.round(bar * 0.14)}px Manrope, Arial, sans-serif`; x.fillText('Рассчитать свой фасад онлайн', qx - pad, H + bar * 0.36);
-  x.fillStyle = '#fff'; x.font = `700 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`; x.fillText(SITE_URL + '  →', qx - pad, H + bar * 0.64);
+  x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = `800 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`;
+  x.fillText('Рассчитать свой', qx - pad, H + bar * 0.38); x.fillText('фасад онлайн', qx - pad, H + bar * 0.62);
   const a = document.createElement('a'); a.download = 'TAJ-fasad-' + (model || 'model') + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); toast('Картинка сохранена');
-});
+}
 function setFold(t) {
   t = Math.max(0.5, Math.min(1, t)); foldT = t;
   $('#fold').value = Math.round(t * 100); $('#foldOut').textContent = Math.round(t * 100) + '%';
@@ -1796,6 +1821,20 @@ table th{color:var(--mute)}
   .hsbox{position:fixed;left:12px;right:12px;top:64px;width:auto}
 }
 @media(max-width:600px){.nav a[href="#how"]{display:inline-block}}
+/* params-v2 */
+.blk h4{font:800 15px Manrope,sans-serif!important;color:var(--ink)!important;letter-spacing:.05em!important;text-transform:uppercase;margin:0 0 12px!important;display:flex;align-items:center;gap:2px}
+.blk h4 em{font-style:normal}
+.blk h4 span{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:rgba(0,230,146,.14);color:var(--acc)!important;font:800 14px Manrope,sans-serif;margin-right:10px!important}
+.pane label{font-size:14.5px!important;font-weight:700!important;color:#d6e2dd!important;margin-bottom:6px!important}
+.pane input,.pane select{font-size:17px!important}
+.presets{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px!important}
+.presets button{display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;min-height:64px!important;padding:10px 14px!important;border-radius:14px!important;text-align:left}
+.presets button b{font:800 19px Manrope,sans-serif;color:var(--ink)}.presets button small{font:600 13px Manrope,sans-serif;color:var(--mute)}
+.presets button:hover b,.presets button:hover small{color:var(--acc)}
+.fzd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fzd input{width:110px!important}.fzd .mute{font-weight:700}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{padding:11px 16px;background:transparent;border:0;color:var(--ink);font:800 15px Manrope,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);color:#04130d}
 </style>
 <script>
 /* ===== Переходы между страницами (вместо прокрутки длинной ленты) ===== */
