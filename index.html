@@ -729,9 +729,12 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.style.display =
 /* ---------- Сессия ---------- */
 let device = store.get('device', ''); if (!device) { device = 'dev-' + Math.random().toString(36).slice(2, 10); store.set('device', device); }
 let token = LIVE ? store.get('token', '') : '';
-let adm = null, admView = '', admFilter = 'all', admQ = '', admT = null;
+let adm = null, admView = '', admFilter = 'all', admQ = '', admT = null, admTab = 'main', admPr = null;
 let me = null, wallet = null, prices = demo.prices, payNote = '', qrUrl = '', paidFile = null, modelCfg = {}, banners = [];
 const mPrice = id => (modelCfg[id] && +modelCfg[id].price) || 0;
+const mSale = id => (modelCfg[id] && modelCfg[id].sale) || null;
+/* цена для витрины: при акции — старая зачёркнутая и новая */
+const priceHtml = (id, tail) => { const sl = mSale(id); return sl ? `<s class="pold">${fmt(modelCfg[id].base)}</s> <b class="pnew">${fmt(sl.price)} сом</b>${sl.until ? ' · до ' + esc(sl.until) : ''}` : mPrice(id) + ' сом' + (tail || ''); };
 const mOwned = id => !!(me && (me.models || []).includes(id));
 const mLocked = id => mPrice(id) > 0 && !mOwned(id);
 function renderPromo() { /* баннер сверху: новые модели; купленные клиентом модели не рекламируем */
@@ -739,7 +742,7 @@ function renderPromo() { /* баннер сверху: новые модели; 
   const b = banners.find(x => !(x.model && mOwned(x.model)) && !hidden.includes(x.id));
   const el = $('#promo'); if (!el) return;
   el.hidden = !b; if (!b) return;
-  $('#promoText').textContent = b.text;
+  $('#promoText').textContent = b.text; el.classList.toggle('sale', !!b.sale); el.querySelector('.promo-tag').textContent = b.sale ? 'Скидка −' + b.pct + '%' : 'Новое';
   const go1 = $('#promoGo'); go1.textContent = b.btn || 'Смотреть'; go1.hidden = !(b.model && MUI[b.model]) && !b.btn;
   go1.onclick = () => { if (b.model && MUI[b.model]) { soon = null; model = b.model; store.set('model', model); setView('box'); applyPreset(PRESETS[model][0][1]); renderCat(); openPane('model'); } go('tool'); };
   $('#promoX').onclick = () => { store.set('promoHidden', hidden.concat(b.id)); renderPromo(); };
@@ -1042,13 +1045,14 @@ const CAT_GROUPS = [['Платные: серия TAJ — объёмные фас
 function renderCatalogPage(visible, card, pic, flatIcon, msub) {
   const el = $('#catAll'); if (!el) return;
   const news = (banners || []).filter(b => b && b.text);
-  $('#catNews').innerHTML = news.length ? news.map(b => `<div class="cnews"><span class="tag">Новинка</span><span>${esc(b.text)}</span>${b.model && MUI[b.model] ? `<button class="btn" type="button" data-cm="${esc(b.model)}">${esc(b.btn || 'Смотреть в 3D')}</button>` : ''}</div>`).join('') : '';
+  $('#catNews').innerHTML = news.length ? news.map(b => `<div class="cnews${b.sale ? ' sale' : ''}"><span class="tag">${b.sale ? 'Скидка −' + b.pct + '%' : 'Новинка'}</span><span>${esc(b.text)}</span>${b.model && MUI[b.model] ? `<button class="btn" type="button" data-cm="${esc(b.model)}">${esc(b.btn || 'Смотреть в 3D')}</button>` : ''}</div>`).join('') : '';
   const emp = me && me.role === 'Сотрудник';
   const tile = id => { const own = me && mOwned(id) && mPrice(id), free = !mPrice(id);
-    return `<div class="ctile"><button type="button" class="cpic" data-cm="${id}" aria-label="Открыть ${esc(MUI[id].title)} в студии">${pic(id, flatIcon(id))}</button>
+    const sl = !own && !free && mSale(id);
+    return `<div class="ctile${sl ? ' onsale' : ''}">${sl ? `<span class="srib">−${sl.pct}%</span>` : ''}<button type="button" class="cpic" data-cm="${id}" aria-label="Открыть ${esc(MUI[id].title)} в студии">${pic(id, flatIcon(id))}</button>
       <div class="cbody"><b>${esc(MUI[id].title)}</b>${MUI[id].sub ? `<span class="small mute">${esc(MUI[id].sub)}</span>` : ''}
-      <span class="cprice">${own ? '<span style="color:var(--ok)">✓ Куплено навсегда</span>' : free ? '<span style="color:var(--ok)">✓ Бесплатно — уже у вас</span>' : mPrice(id) + ' сом · один раз и навсегда'}</span>
-      <div class="dl" style="margin:6px 0 0"><button class="btn ghost" type="button" data-cm="${id}">Открыть в 3D</button>${!own && !free && !emp ? `<button class="btn" type="button" data-cb="${id}">Купить</button>` : ''}</div></div></div>`; };
+      <span class="cprice">${own ? '<span style="color:var(--ok)">✓ Куплено навсегда</span>' : free ? '<span style="color:var(--ok)">✓ Бесплатно — уже у вас</span>' : sl ? priceHtml(id) : mPrice(id) + ' сом · один раз и навсегда'}</span>
+      <div class="dl" style="margin:6px 0 0"><button class="btn ghost" type="button" data-cm="${id}">Открыть в 3D</button>${!own && !free && !emp ? `<button class="btn" type="button" data-cb="${id}">${sl ? 'Купить со скидкой' : 'Купить'}</button>` : ''}</div></div></div>`; };
   // бесплатные (цена 0 на листе «Модели») — сразу у всех клиентов; остальные — в платном разделе
   const freeIds = visible.filter(id => !mPrice(id)), paid = visible.filter(id => mPrice(id)), used = [];
   const groups = CAT_GROUPS.map(g => { const ids = (g[1] || paid.filter(id => used.indexOf(id) < 0)).filter(id => paid.indexOf(id) >= 0); ids.forEach(id => used.push(id)); return [g[0], ids]; });
@@ -1068,14 +1072,14 @@ let heroT = null, heroI = 0;
 function renderHeroShow(visible, pic) {
   const box = $('#heroShow'); if (!box) return;
   const seen = [], slides = [];
-  (banners || []).forEach(b => { if (b.model && MUI[b.model] && visible.indexOf(b.model) >= 0 && seen.indexOf(b.model) < 0) { seen.push(b.model); slides.push({ id: b.model, text: b.text, btn: b.btn, news: true }); } });
+  (banners || []).forEach(b => { if (b.model && MUI[b.model] && visible.indexOf(b.model) >= 0 && seen.indexOf(b.model) < 0) { seen.push(b.model); slides.push({ id: b.model, text: b.text, btn: b.btn, news: true, sale: !!b.sale }); } });
   ['t007', 't001', 't002', 't003', 't004', 't005', 't006', 'prism'].forEach(id => { if (visible.indexOf(id) >= 0 && seen.indexOf(id) < 0) { seen.push(id); slides.push({ id }); } });
   if (!slides.length) { box.hidden = true; $('#heroSvg').style.display = ''; return; }
   box.hidden = false; $('#heroSvg').style.display = 'none';
   box.innerHTML = slides.map((sl, i) => { const pr = mPrice(sl.id), own = me && mOwned(sl.id);
     return `<div class="hsl${i === heroI % slides.length ? ' on' : ''}" data-i="${i}"><div class="hpic">${pic(sl.id, '')}</div><div class="htx">
-      <span class="tag">${sl.news ? 'Новинка' : 'Серия TAJ'}</span><h3>${esc(MUI[sl.id].title)}</h3><p class="mute">${esc(sl.text || MUI[sl.id].sub || '')}</p>
-      <p class="hpr">${own ? '✓ Модель ваша' : pr ? pr + ' сом · один раз и навсегда' : '✓ Бесплатно — уже у вас'}</p>
+      <span class="tag">${sl.sale ? 'Скидка' : sl.news ? 'Новинка' : 'Серия TAJ'}</span><h3>${esc(MUI[sl.id].title)}</h3><p class="mute">${esc(sl.text || MUI[sl.id].sub || '')}</p>
+      <p class="hpr">${own ? '✓ Модель ваша' : pr ? (mSale(sl.id) ? priceHtml(sl.id) : pr + ' сом · один раз и навсегда') : '✓ Бесплатно — уже у вас'}</p>
       <div class="dl" style="margin:0"><button class="btn red" type="button" data-hs="${sl.id}">${esc(sl.btn || 'Смотреть в 3D')}</button><a class="btn ghost" href="#catalog">Весь каталог</a></div></div></div>`; }).join('') +
     `<div class="hdots">${slides.map((sl, i) => `<button type="button" aria-label="Слайд ${i + 1}" data-d="${i}"${i === heroI % slides.length ? ' class="on"' : ''}></button>`).join('')}</div>`;
   const show = i => { heroI = (i + slides.length) % slides.length; box.querySelectorAll('.hsl').forEach(e => e.classList.toggle('on', +e.dataset.i === heroI)); box.querySelectorAll('.hdots button').forEach(e => e.classList.toggle('on', +e.dataset.d === heroI)); };
@@ -1090,7 +1094,7 @@ function renderCat() {
   const potIcon = two => `<svg viewBox="0 0 80 60"><polygon points="${two ? '22,8 58,8 64,30 52,54 28,54 16,30' : '20,8 60,8 52,54 28,54'}" fill="#1fae64" fill-opacity=".85" stroke="#0c2019" stroke-width="1.4" stroke-linejoin="round"/><path d="M40 8 V54 ${two ? 'M16 30 H64' : ''}" stroke="#0c2019" stroke-width="1" stroke-dasharray="3 2" fill="none"/></svg>`;
   const prismIcon = () => `<svg viewBox="0 0 80 60"><g stroke="#0c2019" stroke-width="1" stroke-linejoin="round"><polygon points="28,4 52,4 38,14" fill="#cfd4d8"/><polygon points="28,4 38,14 42,46 28,56" fill="#f2f4f5"/><polygon points="52,4 52,56 42,46 38,14" fill="#8a9096"/><polygon points="28,56 52,56 42,46" fill="#b2b7bc"/></g></svg>`;
   const pic = (id, fb) => { if (MODEL_IMG[id]) return `<img alt="" src="${MODEL_IMG[id]}">`; if (isTaj(id)) return tajIcon(id); if (id === 'prism') return prismIcon(); if (isPot(id)) return potIcon(id === 'pot2'); const u = thumb(id); return u ? `<img alt="" src="${u}">` : fb; };
-  const msub = id => mOwned(id) && mPrice(id) ? '<small style="color:var(--ok)">✓ Модель ваша</small>' : mPrice(id) ? `<small>Модель ${mPrice(id)} сом · 3D бесплатно</small>` : '<small style="color:var(--ok)">✓ Бесплатно — ваша модель</small>';
+  const msub = id => mOwned(id) && mPrice(id) ? '<small style="color:var(--ok)">✓ Модель ваша</small>' : mPrice(id) ? `<small>Модель ${mSale(id) ? priceHtml(id) : mPrice(id) + ' сом'} · 3D бесплатно</small>` : '<small style="color:var(--ok)">✓ Бесплатно — ваша модель</small>';
   const visible = Object.keys(MUI).filter(id => !modelCfg[id] || modelCfg[id].show !== false);
   const mine = visible.filter(id => !mPrice(id) || (me && mOwned(id)));
   const studioList = mine.indexOf(model) < 0 && MUI[model] ? [model].concat(mine) : mine;
@@ -1858,15 +1862,31 @@ function admTag(c) { if (c.blocked) return '<span class="tg r">Заблокир�
 async function loadAdmin(act, extra) {
   const box = $('#admBox'); if (!box) return;
   if (!me || !me.admin) { box.innerHTML = '<p class="mute">Пульт — только для владельца. Войдите со своим номером.</p>'; return; }
-  try { const r = await api('admin', Object.assign({ token, act: act || 'summary', view: admView }, extra || {})); adm = r; if (r.client) admView = r.client.phone; if (r.msg) toast(r.msg); renderAdmin(); }
+  try { const r = await api('admin', Object.assign({ token, act: act || 'summary', view: admView }, extra || {})); adm = r; if (r.prices) admPrFrom(r.prices); if (r.client) admView = r.client.phone; if (r.msg) toast(r.msg); renderAdmin(); }
   catch (e) { toast(e.message); if (!adm) box.innerHTML = `<p class="mute">${esc(e.message)}</p>`; }
 }
+const admTabs = () => `<div class="adm-tabs" role="tablist">${[['main', 'Оплаты и клиенты'], ['prices', 'Цены моделей и акции']].map(t => `<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${admTab === t[0]}">${t[1]}</button>`).join('')}</div>`;
+const admPic = id => MODEL_IMG[id] ? `<img alt="" src="${MODEL_IMG[id]}">` : isTaj(id) ? tajIcon(id) : '<svg viewBox="0 0 80 60"><rect x="12" y="10" width="56" height="40" rx="3" fill="var(--s1)" stroke="var(--mute)" stroke-width="1.5"/></svg>';
+function renderAdmPrices() {
+  const a = adm, k = a.kpi, box = $('#admBox'), P = admPr || [];
+  box.innerHTML = `<div class="adm-top"><h2>Пульт владельца</h2><div class="sp"></div><div class="adm-pill">Сегодня: <b>+${fmt(k.today)} сом</b></div><div class="adm-pill">Месяц: <b>${fmt(k.month)} сом</b></div><button class="adm-btn" type="button" data-a="reload">↻ Обновить</button></div>${admTabs()}
+  <div class="adm-card"><div class="adm-h">Цены моделей</div>
+  ${P.length ? `<div class="apgrid">${P.map(m => `<div class="apc${m.saleOn ? ' on' : ''}${m.show ? '' : ' off'}" data-pc="${m.code}"><div class="appic">${admPic(m.code)}</div><div class="apb"><b>${esc(m.title)}</b>
+    <div class="aprow"><label>Цена, сом<input type="number" min="0" step="1" data-k="price" value="${m.base}"></label><label class="apck"><input type="checkbox" data-k="show"${m.show ? ' checked' : ''}> В каталоге</label></div>
+    <div class="aprow"><label class="apck"><input type="checkbox" data-k="saleOn"${m.saleOn ? ' checked' : ''}${m.base > 0 ? '' : ' disabled'}> Акция / скидка</label>${m.saleOn ? `<label>Новая цена<input class="g" type="number" min="1" step="1" data-k="salePrice" value="${m.salePrice || ''}"></label><label>До<input type="date" data-k="saleUntil" value="${esc(m.saleUntil || '')}"></label>` : ''}</div>
+    <div class="apst">${apStat(m)}</div></div></div>`).join('')}</div>` : '<p class="adm-empty">Загружаю цены…</p>'}
+  <div class="apfoot"><p class="xnote">Цена 0 — модель бесплатная для всех. «Акция» — клиенты, которые модель ещё не купили, видят старую цену зачёркнутой и новую: сверху на сайте, в каталоге и в боте. Когда дата «До» прошла, цена сама становится обычной.</p>
+    <label class="apck"><input type="checkbox" id="apNotify" checked> Разослать в Telegram тем, кто ещё не купил</label><button class="adm-btn ok" type="button" data-a="savePrices">Сохранить</button></div></div>`;
+}
+const apStat = m => m.base > 0 ? `Купили: ${m.owned}` + (m.saleOn ? (m.salePrice > 0 && m.salePrice < m.base ? ` · скидка −${Math.round((1 - m.salePrice / m.base) * 100)}% · увидят: ${m.reach} (в Telegram: ${m.tg})` : ' · ⚠ цена по акции должна быть меньше ' + m.base) : '') : 'Бесплатная для всех';
+function admPrFrom(list) { admPr = (list || []).map(m => ({ code: m.code, title: m.title, base: m.base, show: m.show, owned: m.owned, reach: m.reach, tg: m.tg, sale: m.sale, saleOn: !!(m.saleSet && m.saleSet.price), salePrice: m.saleSet ? m.saleSet.price : 0, saleUntil: m.saleSet ? m.saleSet.until : '' })); }
 function renderAdmin() {
+  if (admTab === 'prices') return renderAdmPrices();
   const a = adm, k = a.kpi, box = $('#admBox'), ph = p => fmtPhone(p);
   const q = admQ.trim().toLowerCase(), list = a.clients.filter(c => (admFilter === 'all' || (admFilter === 'act' && c.active && c.role !== 'Сотрудник') || (admFilter === 'ceh' && (c.tariff === 'Цех' || c.role)) || (admFilter === 'exp' && c.active && c.days !== null && c.days <= 3) || (admFilter === 'bal' && c.balance > 0) || (admFilter === 'off' && !c.active && c.role !== 'Сотрудник')) && (!q || (c.name + ' ' + c.phone + ' ' + (c.company || '') + ' ' + (c.ceh || '')).toLowerCase().indexOf(q) >= 0));
   const cnt = f => a.clients.filter(c => f === 'act' ? c.active && c.role !== 'Сотрудник' : f === 'ceh' ? (c.tariff === 'Цех' || c.role) : f === 'exp' ? c.active && c.days !== null && c.days <= 3 : f === 'bal' ? c.balance > 0 : !c.active && c.role !== 'Сотрудник').length;
   const c = a.client;
-  box.innerHTML = `<div class="adm-top"><h2>Пульт владельца</h2><div class="sp"></div><div class="adm-pill">Сегодня: <b>+${fmt(k.today)} сом</b></div><div class="adm-pill">Месяц: <b>${fmt(k.month)} сом</b></div><button class="adm-btn" type="button" data-a="reload">↻ Обновить</button></div>
+  box.innerHTML = `<div class="adm-top"><h2>Пульт владельца</h2><div class="sp"></div><div class="adm-pill">Сегодня: <b>+${fmt(k.today)} сом</b></div><div class="adm-pill">Месяц: <b>${fmt(k.month)} сом</b></div><button class="adm-btn" type="button" data-a="reload">↻ Обновить</button></div>${admTabs()}
   <div class="adm-kpi">
     <div class="adm-k${k.pending ? ' hot' : ''}"><span>Ждут подтверждения</span><b>${k.pending}</b><i>на ${fmt(k.pendingSum)} сом</i></div>
     <div class="adm-k"><span>Клиентов</span><b>${k.clients}</b><i>+${k.week} за неделю</i></div>
@@ -1900,7 +1920,15 @@ function renderAdmin() {
   const ms = $('#admModel'); if (ms) ms.addEventListener('change', () => { if (!ms.value) return; const t = ms.options[ms.selectedIndex].text; modal(`<h3>Открыть модель бесплатно?</h3><p>${esc(t)} — для клиента ${esc(c.name)}.</p><div class="dl"><button class="btn red" type="button" id="admYes">Открыть</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('model', { phone: c.phone, model: ms.value }); }); });
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('#admBox [data-ok], #admBox [data-no], #admBox [data-v], #admBox [data-a], #admBox [data-f]'); if (!t) return;
+  const t = e.target.closest && e.target.closest('#admBox [data-ok], #admBox [data-no], #admBox [data-v], #admBox [data-a], #admBox [data-f], #admBox [data-tab]'); if (!t) return;
+  if (t.dataset.tab) { admTab = t.dataset.tab; if (admTab === 'prices') { renderAdmin(); loadAdmin('prices'); } else renderAdmin(); return; }
+  if (t.dataset.a === 'savePrices') {
+    const P = admPr || [], bad = P.find(m => m.saleOn && !(m.salePrice > 0 && m.salePrice < m.base)); if (bad) return toast(bad.title + ': цена по акции должна быть больше 0 и меньше ' + bad.base);
+    const notify = $('#apNotify').checked, sales = P.filter(m => m.saleOn).length;
+    modal(`<h3>Сохранить цены?</h3><p>Моделей с акцией: <b>${sales}</b>.</p><p class="small mute">${notify ? 'Если цена стала ниже, клиенты, которые модель ещё не купили, получат сообщение в Telegram.' : 'Без рассылки в Telegram — скидку увидят только на сайте.'}</p><div class="dl"><button class="btn red" type="button" id="admYes">Сохранить</button></div>`);
+    $('#admYes').addEventListener('click', () => { close(); loadAdmin('savePrices', { notify, items: P.map(m => ({ code: m.code, price: m.base, show: m.show, sale: m.saleOn, salePrice: m.salePrice, saleUntil: m.saleUntil })) }).then(() => api('config').then(c => { modelCfg = c.models || {}; banners = c.banners || []; renderCat(); renderPromo(); }).catch(() => {})); });
+    return;
+  }
   const c = adm && adm.client;
   if (t.dataset.ok) { modal(`<h3>Деньги пришли?</h3><p>Заявка ${esc(t.dataset.ok)}: <b>${fmt(+t.dataset.s)} сом</b> от ${esc(t.dataset.n)}.</p><p class="small mute">Проверьте поступление в банке. После подтверждения сайт сам зачислит оплату клиенту.</p><div class="dl"><button class="btn red" type="button" id="admYes">✓ Да, деньги пришли</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('confirm', { order: t.dataset.ok }); }); return; }
   if (t.dataset.no) { modal(`<h3>Отклонить заявку ${esc(t.dataset.no)}?</h3><p class="small mute">Клиент увидит, что оплата не найдена.</p><div class="dl"><button class="btn red" type="button" id="admYes">Отклонить</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('reject', { order: t.dataset.no }); }); return; }
@@ -1914,7 +1942,18 @@ document.addEventListener('click', e => {
   if (a === 'freecut') return loadAdmin('freecut', { phone: c.phone });
   if (a === 'block') { const on = c.access; modal(`<h3>${on ? 'Заблокировать' : 'Разблокировать'} ${esc(c.name)}?</h3><p class="small mute">${on ? 'Клиент не сможет заказывать раскрой. Купленные модели и счёт сохранятся.' : 'Доступ вернётся.'}</p><div class="dl"><button class="btn red" type="button" id="admYes">${on ? 'Заблокировать' : 'Разблокировать'}</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('block', { phone: c.phone, on }); }); return; }
 });
-document.addEventListener('tj:page', e => { clearInterval(admT); if (e.detail === 'admin') { loadAdmin('summary'); admT = setInterval(() => { if (!document.hidden && document.body.dataset.pg === 'admin' && !$('#modal').classList.contains('open') && document.activeElement && !/INPUT|SELECT/.test(document.activeElement.tagName)) loadAdmin('summary'); }, 45000); } });
+function admPrEdit(e) {
+  const el = e.target, card = el.closest && el.closest('#admBox [data-pc]'); if (!card || !el.dataset.k) return;
+  const m = (admPr || []).find(x => x.code === card.dataset.pc); if (!m) return;
+  const k = el.dataset.k;
+  if (k === 'show' || k === 'saleOn') m[k] = el.checked; else if (k === 'saleUntil') m.saleUntil = el.value; else m[k === 'price' ? 'base' : k] = Math.max(0, Math.round(+el.value || 0));
+  if (k === 'price' && m.base === 0) m.saleOn = false;
+  if (k === 'saleOn' && m.saleOn && !m.salePrice) m.salePrice = Math.max(1, Math.round(m.base * 0.7));
+  if (el.type === 'checkbox') renderAdmin(); else { const st = card.querySelector('.apst'); if (st) st.textContent = apStat(m); card.classList.toggle('on', !!m.saleOn); }
+}
+document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#admBox [data-pc]') && e.target.type !== 'checkbox') admPrEdit(e); });
+document.addEventListener('change', admPrEdit);
+document.addEventListener('tj:page', e => { clearInterval(admT); if (e.detail === 'admin') { loadAdmin('summary'); admT = setInterval(() => { if (!document.hidden && document.body.dataset.pg === 'admin' && !$('#modal').classList.contains('open') && document.activeElement && !/INPUT|SELECT/.test(document.activeElement.tagName) && admTab !== 'prices') loadAdmin('summary'); }, 45000); } });
 
 async function refreshQuiet() { if (token) { try { const st = await api('status', { token }); me = st.profile; wallet = st.wallet || null; if (st.machine) setMachine(st.machine); } catch (e) {} } renderAcc(); update(); renderSheet(); renderCat(); renderPromo(); }
 
@@ -2088,6 +2127,19 @@ table th{color:var(--mute)}
 /* admin-v1: пульт владельца */
 #navAdmin.hadm{background:transparent!important;color:#ffd166!important;border:1.5px solid #ffd166!important;box-shadow:none!important;margin-right:8px}#navAdmin[hidden]{display:none!important}
 .adminp .wrap{max-width:1400px}
+.adm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.adm-tabs button{padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font:800 15px Manrope,sans-serif;cursor:pointer}.adm-tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#03140d}
+.apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;margin-top:6px}
+.apc{display:flex;gap:12px;background:#0e2a22;border:1px solid var(--line);border-radius:14px;padding:10px}.apc.on{border-color:#ffb020;box-shadow:0 0 0 1px #ffb020 inset}.apc.off{opacity:.6}
+.appic{flex:0 0 120px;height:92px;display:grid;place-items:center;background:#061510;border-radius:10px;overflow:hidden}.appic img,.appic svg{max-width:100%;max-height:100%}
+.apb{flex:1;min-width:0}.apb>b{display:block;margin-bottom:6px;font-size:15px}
+.aprow{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px}.aprow label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+.aprow input[type=number],.aprow input[type=date]{width:110px;background:#061510;border:1px solid var(--line);color:#fff;border-radius:8px;padding:6px 8px;font:700 14px Manrope,sans-serif}.aprow input[type=date]{width:150px;color-scheme:dark}.aprow input.g{border-color:#ffb020;color:#ffb020}
+.apck{flex-direction:row!important;align-items:center;gap:6px!important;font-size:13px!important;color:var(--ink)!important;padding-bottom:7px;cursor:pointer}.apck input{width:18px;height:18px;accent-color:var(--acc)}
+.apst{font-size:12px;color:#ffb020}.apfoot{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}.apfoot .xnote{flex:1;min-width:280px;margin:0}
+@media(max-width:560px){.apgrid{grid-template-columns:1fr}.appic{flex-basis:84px;height:70px}}
+/* скидки на витрине */
+.pold{color:#8aa197;font-weight:600}.pnew{color:#ffb020}.ctile{position:relative}.ctile.onsale{border-color:#ffb020}.srib{position:absolute;z-index:2;top:10px;left:10px;background:#ffb020;color:#1c1200;font-weight:900;font-size:13px;padding:4px 10px;border-radius:8px}
+.promo.sale .promo-tag{background:#ffb020!important;color:#1c1200!important}.cnews.sale{border-color:#ffb020;background:linear-gradient(90deg,rgba(90,56,0,.55),rgba(9,41,31,.6))}.cnews.sale .tag{background:#ffb020!important;color:#1c1200!important;border-color:#ffb020!important}
 .adm-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.adm-top h2{margin:0;font:800 28px Manrope,sans-serif}.adm-top .sp{flex:1}
 .adm-pill{padding:8px 14px;border:1px solid var(--line);border-radius:99px;font-weight:700;color:var(--mute)}.adm-pill b{color:var(--acc)}
 .adm-kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:18px}
