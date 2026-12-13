@@ -1709,6 +1709,7 @@ function renderAcc() {
         const r = await api(mode === 'reg' ? 'register' : 'login', d);
         token = r.token; if (LIVE) store.set('token', token); me = r.profile; wallet = r.wallet || null; if (r.machine) setMachine(r.machine);
         toast(r.joinError ? 'Вы зарегистрированы, но в цех не вошли: ' + r.joinError : mode === 'reg' ? (me.role === 'Сотрудник' ? 'Готово! Вы в цехе «' + me.ceh + '»' : 'Готово! Вы зарегистрированы') : 'Вы вошли'); renderAll();
+        if (mode === 'reg' && !me.tg && LIVE !== false) setTimeout(tgStep, r.joinError ? 1800 : 300);
       } catch (err) { $('#authErr').textContent = err.message; btn.disabled = false; }
     });
     return;
@@ -1719,7 +1720,7 @@ function renderAcc() {
     : own ? `Цех «<b>${esc(me.ceh)}</b>»${me.until ? ' — оплачен до ' + esc(me.until) : ''}`
     : me.active ? `Абонплата оплачена${me.until ? ' до <b>' + esc(me.until) + '</b>' : ''}` : 'Абонплата не оплачена — можно смотреть 3D и считать смету';
   const warn = me.active && me.daysLeft !== '' && me.daysLeft <= 3 ? `<p class="small" style="color:#e0a100;margin:4px 0 0">Подписка заканчивается через ${me.daysLeft} дн.${emp ? ' — напомните владельцу' : ' — продлите, чтобы не прерывать работу'}</p>` : '';
-  $('#accInfo').innerHTML = `<p>Телефон: +${esc(me.phone)}${me.company ? ' · ' + esc(me.company) : ''}</p><p><span class="badge ${me.active ? 'on' : 'off'}">${me.active ? 'Доступ открыт' : 'Нет подписки'}</span> ${subLine}</p>${warn}
+  $('#accInfo').innerHTML = `${me.tg ? '' : `<div class="tgbar"><span>📲 Подключите Telegram — сюда придут подтверждение оплаты, открытые модели и скидки</span><button class="btn red" type="button" id="bTgLink2">Подключить</button></div>`}<p>Телефон: +${esc(me.phone)}${me.company ? ' · ' + esc(me.company) : ''}</p><p><span class="badge ${me.active ? 'on' : 'off'}">${me.active ? 'Доступ открыт' : 'Нет подписки'}</span> ${subLine}</p>${warn}
     <p>Станок: <b>${esc(mach.model || 'не указан')}</b> · ${esc(CTRLN[mach.ctrl] || '')}<br><span class="badge ${mach.calib === 'Откалиброван' ? 'on' : 'off'}">${esc(mach.calib || 'Не проверен')}</span>${mach.cdate ? ' <span class="small mute">' + esc(mach.cdate) + '</span>' : ''}</p>
     <div class="dl"><button class="btn red" type="button" id="bMach">Настроить станок и калибровку</button><button class="btn ghost" type="button" id="bPhoto">Заказ по картинке</button><button class="btn ghost" type="button" id="bOut">Выйти</button></div>
     ${!emp && !own ? `<div class="card" style="margin-top:16px;padding:14px"><b>Вы сотрудник цеха?</b><p class="small mute" style="margin:4px 0 8px">Введите код приглашения от владельца — откроются модели и подписка цеха.</p><div class="dl" style="margin:0"><input id="joinCode" placeholder="ЦЕХ-1234" maxlength="12" style="max-width:160px"><button class="btn ghost" type="button" id="bJoin">Войти в цех</button></div></div>` : ''}`;
@@ -1746,7 +1747,7 @@ function renderAcc() {
   $('#accBox').querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { go('tool'); setTimeout(() => { const c = document.querySelector('#cat .mcard[data-model="' + b.dataset.open + '"]'); if (c) c.click(); }, 80); }));
   if (own) renderCeh();
   renderLogoBox();
-  const tgb = $('#bTgLink'); if (tgb) tgb.addEventListener('click', async () => { try { const r = await api('tgLink', { token }); const a = document.createElement('a'); a.setAttribute('data-tg', r.bot); a.setAttribute('data-start', r.start); a.href = '#'; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); toast('В Telegram нажмите «Старт» — и бот подключится'); setTimeout(() => refreshQuiet(), 20000); } catch (e) { toast(e.message); } });
+  document.querySelectorAll('#bTgLink, #bTgLink2').forEach(b => b.addEventListener('click', () => tgConnect()));
   renderOrders();
 }
 /* «Мой цех» — для владельца: код приглашения, сотрудники, счёт, журнал раскроев, разрешения */
@@ -1917,7 +1918,7 @@ function renderAdmin() {
     <div class="adm-row"><span>Станок</span><b>${esc(c.machine)}</b></div>
     ${c.credits ? `<div class="adm-row"><span>Бесплатных раскроев</span><b>${c.credits}</b></div>` : ''}
     <div class="adm-tools"><input id="admAmt" type="number" placeholder="Сумма, сом"><input id="admCom" class="wide" placeholder="За что: например, наличными в цехе"><button class="adm-btn ok" type="button" data-a="plus">Начислить</button><button class="adm-btn" type="button" data-a="minus">Списать</button></div>
-    <div class="adm-tools"><button class="adm-btn" type="button" data-a="month">+1 месяц абонплаты</button><select id="admModel"><option value="">Открыть модель…</option>${a.models.filter(m => c.models.indexOf(m.title) < 0).map(m => `<option value="${m.code}">${esc(m.title)}</option>`).join('')}</select><button class="adm-btn" type="button" data-a="freecut">+ Бесплатный раскрой</button><button class="adm-btn no" type="button" data-a="block">${c.access ? 'Заблокировать' : 'Разблокировать'}</button></div>
+    <div class="adm-tools"><button class="adm-btn" type="button" data-a="month">+1 месяц абонплаты</button><select id="admModel"><option value="">Открыть модель…</option><option value="*">★ Все платные модели</option>${a.models.filter(m => c.models.indexOf(m.title) < 0).map(m => `<option value="${m.code}">${esc(m.title)}</option>`).join('')}</select><button class="adm-btn" type="button" data-a="freecut">+ Бесплатный раскрой</button><button class="adm-btn no" type="button" data-a="block">${c.access ? 'Заблокировать' : 'Разблокировать'}</button></div>
     <div class="adm-h" style="margin-top:14px;font-size:14px">Последние операции</div>
     ${c.ops.length ? c.ops.map(o => `<div class="adm-row"><span>${esc(o.date)} · ${esc(o.what)}${o.note ? ' — ' + esc(o.note.slice(0, 60)) : ''}</span><b>${o.sum ? fmt(o.sum) : '—'}${o.paid ? '' : ' <span class="tg y">ждёт</span>'}</b></div>`).join('') : '<p class="adm-empty">Операций пока нет</p>'}` : '<div class="adm-h">Клиент</div><p class="adm-empty">Нажмите на клиента в списке ниже — здесь откроется его карточка: счёт, тариф, модели, операции и кнопки управления.</p>'}</div></div>
   <div class="adm-card"><div class="adm-h">Все клиенты</div>
@@ -1927,7 +1928,7 @@ function renderAdmin() {
     ${list.length ? list.map(x => `<tr data-v="${esc(x.phone)}"${c && c.phone === x.phone ? ' class="sel"' : ''}><td><b>${esc(x.name)}</b>${x.company ? ' · ' + esc(x.company) : ''}</td><td>${esc(ph(x.phone))}</td><td>${admTag(x)}</td><td class="hm">${esc(x.until || '—')}</td><td><b>${fmt(x.balance)}</b></td><td class="hm">${x.models}</td><td class="hm">${esc(x.last || '—')}</td></tr>`).join('') : '<tr><td colspan="7" class="adm-empty">Никого не нашли</td></tr>'}
     </tbody></table></div>`;
   const qi = $('#admQ'); qi.addEventListener('input', () => { admQ = qi.value; const pos = qi.selectionStart; renderAdmin(); const n = $('#admQ'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
-  const ms = $('#admModel'); if (ms) ms.addEventListener('change', () => { if (!ms.value) return; const t = ms.options[ms.selectedIndex].text; modal(`<h3>Открыть модель бесплатно?</h3><p>${esc(t)} — для клиента ${esc(c.name)}.</p><div class="dl"><button class="btn red" type="button" id="admYes">Открыть</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('model', { phone: c.phone, model: ms.value }); }); });
+  const ms = $('#admModel'); if (ms) ms.addEventListener('change', () => { if (!ms.value) return; const t = ms.options[ms.selectedIndex].text; modal((ms.value === '*' ? `<h3>Открыть все платные модели бесплатно?</h3><p>Все модели каталога, которых у клиента ${esc(c.name)} ещё нет, откроются ему навсегда.</p>` : `<h3>Открыть модель бесплатно?</h3><p>${esc(t)} — для клиента ${esc(c.name)}.</p>`) + `<div class="dl"><button class="btn red" type="button" id="admYes">Открыть</button></div>`); $('#admYes').addEventListener('click', () => { close(); loadAdmin('model', { phone: c.phone, model: ms.value }); }); });
 }
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('#admBox [data-ok], #admBox [data-no], #admBox [data-v], #admBox [data-a], #admBox [data-f], #admBox [data-tab]'); if (!t) return;
@@ -1965,6 +1966,36 @@ document.addEventListener('input', e => { if (e.target.closest && e.target.close
 document.addEventListener('change', admPrEdit);
 document.addEventListener('tj:page', e => { clearInterval(admT); if (e.detail === 'admin') { loadAdmin('summary'); admT = setInterval(() => { if (!document.hidden && document.body.dataset.pg === 'admin' && !$('#modal').classList.contains('open') && document.activeElement && !/INPUT|SELECT/.test(document.activeElement.tagName) && admTab !== 'prices') loadAdmin('summary'); }, 45000); } });
 
+/* Подключение Telegram: открываем бота со ссылкой-кодом и ждём, пока клиент нажмёт «Старт» */
+let tgWait = null;
+async function tgConnect(fromStep) {
+  try {
+    const r = await api('tgLink', { token }); const a = document.createElement('a'); a.setAttribute('data-tg', r.bot); a.setAttribute('data-start', r.start); a.href = '#'; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove();
+    if (!fromStep) toast('В Telegram нажмите «Старт» — и бот подключится');
+    clearInterval(tgWait); let n = 0;
+    tgWait = setInterval(async () => {
+      if (++n > 60 || !token) return clearInterval(tgWait);
+      try { const st = await api('status', { token }); if (st.profile && st.profile.tg) { clearInterval(tgWait); me = st.profile; wallet = st.wallet || null; renderAll(); tgDone(); } } catch (e) {}
+    }, 4000);
+  } catch (e) { toast(e.message); }
+}
+function tgDone() {
+  const box = document.getElementById('tgStep');
+  if (box) box.innerHTML = `<div class="tgok">✅</div><h3>Telegram подключён!</h3><p>Теперь подтверждение оплаты, открытые модели и скидки будут приходить вам в бот <b>@${esc(window.TG_BOT || 'tajfasad_bot')}</b>.</p><div class="dl"><button class="btn red" type="button" id="tgFin">Готово</button></div>`;
+  if (box) $('#tgFin').addEventListener('click', close); else toast('✅ Telegram подключён');
+}
+/* Шаг после регистрации: «почти обязательно» — большая кнопка и маленькое «Позже» */
+function tgStep() {
+  modal(`<div id="tgStep" class="tgstep"><div class="tgok">✅</div><h3>Регистрация прошла!</h3>
+    <p class="tgs-k">Последний шаг — подключите Telegram</p>
+    <p>Сюда придут: подтверждение оплаты, открытые модели, готовые раскрои и скидки. Без этого вы о них не узнаете.</p>
+    <ol class="small mute"><li>Нажмите кнопку — откроется наш бот</li><li>В Telegram нажмите <b>«Старт»</b></li><li>Готово — сайт сам увидит подключение</li></ol>
+    <div class="dl"><button class="btn red tgbig" type="button" id="tgGo">📲 Подключить Telegram</button></div>
+    <p class="small" id="tgWaitTxt" hidden style="color:var(--acc)">Ждём, когда вы нажмёте «Старт» в Telegram…</p>
+    <p style="margin:10px 0 0"><button class="linkbtn small mute" type="button" id="tgLater">Позже</button></p></div>`);
+  $('#tgGo').addEventListener('click', () => { $('#tgWaitTxt').hidden = false; tgConnect(true); });
+  $('#tgLater').addEventListener('click', () => { close(); toast('Подключить Telegram можно в любой момент в «Кабинете»'); });
+}
 async function refreshQuiet() { if (token) { try { const st = await api('status', { token }); me = st.profile; wallet = st.wallet || null; if (st.machine) setMachine(st.machine); } catch (e) {} } renderAcc(); update(); renderSheet(); renderCat(); renderPromo(); }
 
 /* ---------- Картинка на первом экране ---------- */
@@ -2137,6 +2168,9 @@ table th{color:var(--mute)}
 /* admin-v1: пульт владельца */
 #navAdmin.hadm{background:transparent!important;color:#ffd166!important;border:1.5px solid #ffd166!important;box-shadow:none!important;margin-right:8px}#navAdmin[hidden]{display:none!important}
 .adminp .wrap{max-width:1400px}
+.tgbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:rgba(255,176,32,.12);border:1.5px solid #ffb020;border-radius:12px;padding:10px 14px;margin:0 0 14px;color:#ffd27a;font-weight:700}.tgbar span{flex:1;min-width:220px}
+.tgstep{text-align:center}.tgstep .tgok{font-size:44px;line-height:1;margin-bottom:6px}.tgstep .tgs-k{font-size:18px;font-weight:800;color:var(--acc);margin:4px 0 8px}.tgstep ol{text-align:left;display:inline-block;margin:6px 0 12px;padding-left:20px}.tgstep .dl{justify-content:center}.tgbig{font-size:17px;padding:14px 26px}
+.linkbtn{background:none;border:0;text-decoration:underline;cursor:pointer;padding:4px}
 .adm-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 16px}.adm-tabs button{padding:10px 16px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--mute);font:800 15px Manrope,sans-serif;cursor:pointer}.adm-tabs button[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#03140d}
 .apgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px;margin-top:6px}
 .apc{display:flex;gap:12px;background:#0e2a22;border:1px solid var(--line);border-radius:14px;padding:10px}.apc.on{border-color:#ffb020;box-shadow:0 0 0 1px #ffb020 inset}.apc.off{opacity:.6}
