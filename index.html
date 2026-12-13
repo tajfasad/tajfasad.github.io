@@ -859,14 +859,19 @@ function silhouetteSvg(n) {
   let o = `<svg xmlns="${SVGNS}" viewBox="${-pad} ${-pad} ${SW + 2 * pad} ${SH + pad * 2.4}" preserveAspectRatio="xMidYMid meet"><rect width="${SW}" height="${SH}" fill="var(--s4)" stroke="var(--mute)" stroke-width="${sw}"/>`;
   if (restB > 100) o += `<rect x="0" y="${maxY + (n.m || 0)}" width="${SW}" height="${restB}" fill="none" stroke="var(--mute)" stroke-width="${sw}" stroke-dasharray="${fs * 0.5} ${fs * 0.4}"/><text x="${SW / 2}" y="${maxY + (n.m || 0) + restB / 2 + fs * 0.35}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs}" fill="var(--mute)">остаток ${SW} × ${restB}</text>`;
   if (restR > 100) o += `<rect x="${maxX + (n.m || 0)}" y="0" width="${restR}" height="${restB > 100 ? maxY + (n.m || 0) : SH}" fill="none" stroke="var(--mute)" stroke-width="${sw}" stroke-dasharray="${fs * 0.5} ${fs * 0.4}"/>` + (restR > fs * 3 ? `<text x="${maxX + (n.m || 0) + restR / 2}" y="${(restB > 100 ? maxY : SH) / 2}" transform="rotate(-90 ${maxX + (n.m || 0) + restR / 2} ${(restB > 100 ? maxY : SH) / 2})" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs}" fill="var(--mute)">остаток ${restR} × ${restB > 100 ? R(maxY + (n.m || 0)) : SH}</text>` : '');
-  const ol = (window.PV_OUTLINE || []).length > 2 ? window.PV_OUTLINE : null; // контур реза детали (без пазов)
-  o += pl.map((q, i) => (ol ? `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" fill="none" stroke="var(--mute)" stroke-opacity=".45" stroke-width="${sw * 0.7}" stroke-dasharray="${fs * 0.3} ${fs * 0.25}"/><polygon points="${ol.map(p => (q.x + p[0]) + ',' + (q.y + p[1])).join(' ')}" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="${sw * 1.2}" stroke-linejoin="round"/>` : `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" rx="${SH / 120}" fill="var(--acc)" fill-opacity=".18" stroke="var(--acc)" stroke-width="${sw * 1.2}"/>`) + `<text x="${q.x + n.pw / 2}" y="${q.y + n.ph / 2 + fs * 0.5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${Math.min(fs * 2, n.ph / 3)}" fill="var(--acc)">${i + 1}</text>`).join('');
+  const ol = (window.PV_OUTLINE || []).length > 2 ? window.PV_OUTLINE : null; // контур реза детали (без пазов, упрощённый)
+  if (ol) { // водяной знак по листу: чей экран — видно на любом снимке
+    const wm = 'TAJ ALUCOBOND · ' + (me ? '+' + me.phone : 'tajfasad.github.io') + ' · только просмотр', st = fs * 0.55;
+    let t = ''; for (let yy = st * 2; yy < SH + SW; yy += st * 6) t += `<text x="${-SW * 0.2}" y="${yy}" font-family="Manrope,sans-serif" font-weight="700" font-size="${st}" fill="var(--mute)" opacity=".16" transform="rotate(-30 0 ${yy})">${(wm + '      ').repeat(4)}</text>`;
+    o += `<clipPath id="wmc"><rect width="${SW}" height="${SH}"/></clipPath><g clip-path="url(#wmc)" style="pointer-events:none">${t}</g>`;
+  }
+  o += pl.map((q, i) => (ol ? `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" fill="none" stroke="var(--mute)" stroke-opacity=".45" stroke-width="${sw * 0.7}" stroke-dasharray="${fs * 0.3} ${fs * 0.25}"/><polygon points="${ol.map(p => (q.x + p[0]) + ',' + (q.y + p[1])).join(' ')}" fill="var(--acc)" fill-opacity=".09" stroke="var(--acc)" stroke-opacity=".55" stroke-width="${sw * 0.45}" stroke-linejoin="round"/>` : `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" rx="${SH / 120}" fill="var(--acc)" fill-opacity=".18" stroke="var(--acc)" stroke-width="${sw * 1.2}"/>`) + `<text x="${q.x + n.pw / 2}" y="${q.y + n.ph / 2 + fs * 0.5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${Math.min(fs * 2, n.ph / 3)}" fill="var(--acc)">${i + 1}</text>`).join('');
   o += dim(q0.x, -fs * 1.2, q0.x + n.pw, -fs * 1.2, `${R(n.pw)} мм`, false);
   o += dim(-fs * 1.2, q0.y, -fs * 1.2, q0.y + n.ph, `${R(n.ph)} мм`, true);
   o += dim(0, SH + fs * 1.7, SW, SH + fs * 1.7, `лист ${SW} мм`, false).replace(/fill="var\(--ink\)"/, 'fill="var(--mute)"');
   o += dim(SW + fs * 1.7, 0, SW + fs * 1.7, SH, `лист ${SH} мм`, true).replace(/fill="var\(--ink\)"/, 'fill="var(--mute)"');
   o += `<text x="${SW / 2}" y="${SH + fs * 3.6}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${fs}" fill="var(--ink)">Заготовка ${R(n.pw)} × ${R(n.ph)} мм · на листе ${used} шт · занято ${pct}%${n.sheets > 1 ? ' · листов: ' + n.sheets : ''}</text>`;
-  o += `<text x="${SW / 2}" y="${SH + fs * 5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.8}" fill="var(--mute)">${window.PV_OUTLINE ? 'зелёная линия — контур реза · пазы и файл для станка — после заказа раскроя' : 'линии реза и пазы — после заказа раскроя'}</text></svg>`;
+  o += `<text x="${SW / 2}" y="${SH + fs * 5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.8}" fill="var(--mute)">${window.PV_OUTLINE ? 'контур показан примерно · развёртка с пазами и файл для станка — после заказа раскроя' : 'линии реза и пазы — после заказа раскроя'}</text></svg>`;
   return o;
 }
 /* Угол TAJ-005: кнопки Вниз/Вверх + глубина, а в поле fz — число со знаком */
@@ -943,6 +948,7 @@ function draw() {
   if (!pv && !soon) return;
   const use3d = (view === 'box' || soon) && window.THREE;
   const paid = !!(paidFile && paidFile.number && me);
+  { const fb = document.querySelector('[data-v="flat"]'); if (fb) fb.hidden = !paid; if (!paid && view === 'flat') { view = 'nest'; document.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'nest')); } }
   $('#layers').hidden = use3d || view === 'box' || !paid;
   $('#three').hidden = !use3d; $('#ctl3d').hidden = !use3d; $('#arrRow').hidden = !use3d || !ARR_MODELS.includes(model) || !!soon; $('.fold').hidden = !!soon;
   if (use3d) { $('#viewSvg').style.visibility = 'hidden'; if (soon) buildRelief(soon); else build3dFrames(pv); return; }
