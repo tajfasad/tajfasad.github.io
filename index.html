@@ -830,6 +830,18 @@ function zmAt(f, clientX, clientY) {
   $('#zoomCtl').addEventListener('click', e => { const z = e.target.closest('[data-z]'); if (!z) return; if (z.dataset.z === 'fit') { ZM.k = 1; ZM.cx = null; zmApply(); } else zmAt(z.dataset.z === 'in' ? 1.4 : 1 / 1.4); });
 })();
 const lockSvg = (msg, sub) => `<svg xmlns="${SVGNS}" viewBox="0 0 600 340"><rect x="110" y="40" width="380" height="220" rx="16" fill="var(--s1)" fill-opacity=".35" stroke="var(--line)" stroke-width="2" stroke-dasharray="8 6"/><g transform="translate(300 118)" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"><rect x="-28" y="-2" width="56" height="42" rx="7" fill="var(--acc)" fill-opacity=".14"/><path d="M-17 -2v-13a17 17 0 0 1 34 0v13"/></g><text x="300" y="205" text-anchor="middle" fill="var(--ink)" font-family="Manrope,sans-serif" font-weight="800" font-size="17">${esc(msg)}</text><text x="300" y="232" text-anchor="middle" fill="var(--mute)" font-family="Manrope,sans-serif" font-weight="600" font-size="13">${esc(sub || '')}</text></svg>`;
+/* Развёртка до оплаты: только контур реза детали с габаритами, без пазов */
+function outlineSvg(d) {
+  const n = d.nest, w = n.pw, h = n.ph, ol = d.outline, big = Math.max(w, h), pad = big * 0.12, sw = big / 260, fs = big / 26;
+  let o = `<svg xmlns="${SVGNS}" viewBox="${-pad} ${-pad} ${w + 2 * pad} ${h + pad * 2.6}" preserveAspectRatio="xMidYMid meet">`;
+  o += `<polygon points="${ol.map(p => p[0] + ',' + p[1]).join(' ')}" fill="var(--acc)" fill-opacity=".16" stroke="var(--acc)" stroke-width="${sw * 1.4}" stroke-linejoin="round"/>`;
+  o += `<g stroke="var(--ink)" stroke-width="${sw}" fill="none"><path d="M0 ${-pad * 0.45}H${w}M0 ${-pad * 0.6}V${-pad * 0.3}M${w} ${-pad * 0.6}V${-pad * 0.3}M${-pad * 0.45} 0V${h}M${-pad * 0.6} 0H${-pad * 0.3}M${-pad * 0.6} ${h}H${-pad * 0.3}"/></g>`;
+  o += `<text x="${w / 2}" y="${-pad * 0.6}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${fs * 0.75}" fill="var(--ink)">${Math.round(w)} мм</text>`;
+  o += `<text transform="translate(${-pad * 0.6} ${h / 2}) rotate(-90)" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${fs * 0.75}" fill="var(--ink)">${Math.round(h)} мм</text>`;
+  o += `<text x="${w / 2}" y="${h + pad * 0.9}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs * 0.7}" fill="var(--ink)">Заготовка ${Math.round(w)} × ${Math.round(h)} мм — контур реза</text>`;
+  o += `<text x="${w / 2}" y="${h + pad * 1.6}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.55}" fill="var(--mute)">пазы для сгиба и файл для станка — после заказа раскроя</text></svg>`;
+  return o;
+}
 function silhouetteSvg(n) {
   if (!n.per) return lockSvg('Изделие не помещается на этот лист', 'Выберите лист крупнее');
   const SW = n.SW, SH = n.SH, fs = Math.max(SW, SH) / 34, sw = SH / 500, pad = fs * 4.2;
@@ -847,13 +859,14 @@ function silhouetteSvg(n) {
   let o = `<svg xmlns="${SVGNS}" viewBox="${-pad} ${-pad} ${SW + 2 * pad} ${SH + pad * 2.4}" preserveAspectRatio="xMidYMid meet"><rect width="${SW}" height="${SH}" fill="var(--s4)" stroke="var(--mute)" stroke-width="${sw}"/>`;
   if (restB > 100) o += `<rect x="0" y="${maxY + (n.m || 0)}" width="${SW}" height="${restB}" fill="none" stroke="var(--mute)" stroke-width="${sw}" stroke-dasharray="${fs * 0.5} ${fs * 0.4}"/><text x="${SW / 2}" y="${maxY + (n.m || 0) + restB / 2 + fs * 0.35}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs}" fill="var(--mute)">остаток ${SW} × ${restB}</text>`;
   if (restR > 100) o += `<rect x="${maxX + (n.m || 0)}" y="0" width="${restR}" height="${restB > 100 ? maxY + (n.m || 0) : SH}" fill="none" stroke="var(--mute)" stroke-width="${sw}" stroke-dasharray="${fs * 0.5} ${fs * 0.4}"/>` + (restR > fs * 3 ? `<text x="${maxX + (n.m || 0) + restR / 2}" y="${(restB > 100 ? maxY : SH) / 2}" transform="rotate(-90 ${maxX + (n.m || 0) + restR / 2} ${(restB > 100 ? maxY : SH) / 2})" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="700" font-size="${fs}" fill="var(--mute)">остаток ${restR} × ${restB > 100 ? R(maxY + (n.m || 0)) : SH}</text>` : '');
-  o += pl.map((q, i) => `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" rx="${SH / 120}" fill="var(--acc)" fill-opacity=".18" stroke="var(--acc)" stroke-width="${sw * 1.2}"/><text x="${q.x + n.pw / 2}" y="${q.y + n.ph / 2 + fs * 0.5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${Math.min(fs * 2, n.ph / 3)}" fill="var(--acc)">${i + 1}</text>`).join('');
+  const ol = (window.PV_OUTLINE || []).length > 2 ? window.PV_OUTLINE : null; // контур реза детали (без пазов)
+  o += pl.map((q, i) => (ol ? `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" fill="none" stroke="var(--mute)" stroke-opacity=".45" stroke-width="${sw * 0.7}" stroke-dasharray="${fs * 0.3} ${fs * 0.25}"/><polygon points="${ol.map(p => (q.x + p[0]) + ',' + (q.y + p[1])).join(' ')}" fill="var(--acc)" fill-opacity=".22" stroke="var(--acc)" stroke-width="${sw * 1.2}" stroke-linejoin="round"/>` : `<rect x="${q.x}" y="${q.y}" width="${n.pw}" height="${n.ph}" rx="${SH / 120}" fill="var(--acc)" fill-opacity=".18" stroke="var(--acc)" stroke-width="${sw * 1.2}"/>`) + `<text x="${q.x + n.pw / 2}" y="${q.y + n.ph / 2 + fs * 0.5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${Math.min(fs * 2, n.ph / 3)}" fill="var(--acc)">${i + 1}</text>`).join('');
   o += dim(q0.x, -fs * 1.2, q0.x + n.pw, -fs * 1.2, `${R(n.pw)} мм`, false);
   o += dim(-fs * 1.2, q0.y, -fs * 1.2, q0.y + n.ph, `${R(n.ph)} мм`, true);
   o += dim(0, SH + fs * 1.7, SW, SH + fs * 1.7, `лист ${SW} мм`, false).replace(/fill="var\(--ink\)"/, 'fill="var(--mute)"');
   o += dim(SW + fs * 1.7, 0, SW + fs * 1.7, SH, `лист ${SH} мм`, true).replace(/fill="var\(--ink\)"/, 'fill="var(--mute)"');
   o += `<text x="${SW / 2}" y="${SH + fs * 3.6}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="800" font-size="${fs}" fill="var(--ink)">Заготовка ${R(n.pw)} × ${R(n.ph)} мм · на листе ${used} шт · занято ${pct}%${n.sheets > 1 ? ' · листов: ' + n.sheets : ''}</text>`;
-  o += `<text x="${SW / 2}" y="${SH + fs * 5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.8}" fill="var(--mute)">линии реза и пазы — после заказа раскроя</text></svg>`;
+  o += `<text x="${SW / 2}" y="${SH + fs * 5}" text-anchor="middle" font-family="Manrope,sans-serif" font-weight="600" font-size="${fs * 0.8}" fill="var(--mute)">${window.PV_OUTLINE ? 'зелёная линия — контур реза · пазы и файл для станка — после заказа раскроя' : 'линии реза и пазы — после заказа раскроя'}</text></svg>`;
   return o;
 }
 /* Угол TAJ-005: кнопки Вниз/Вверх + глубина, а в поле fz — число со знаком */
@@ -873,7 +886,7 @@ function update() {
   clearTimeout(pvT); $('#busy').hidden = false;
   pvT = setTimeout(async () => {
     const seq = ++pvSeq;
-    try { const r = await api('preview', { token, params: params() }); if (seq !== pvSeq) return; pv = r; $('#err').textContent = ''; afterPreview(); }
+    try { const r = await api('preview', { token, params: params() }); if (seq !== pvSeq) return; pv = r; window.PV_OUTLINE = r.outline || null; $('#err').textContent = ''; afterPreview(); }
     catch (e) { if (seq === pvSeq) $('#err').textContent = e.message; }
     finally { if (seq === pvSeq) $('#busy').hidden = true; }
   }, LIVE ? 450 : 30);
@@ -935,7 +948,7 @@ function draw() {
   if (use3d) { $('#viewSvg').style.visibility = 'hidden'; if (soon) buildRelief(soon); else build3dFrames(pv); return; }
   $('#viewSvg').style.visibility = '';
   if (view === 'box') return setSvg(boxSvg(pv.p));
-  if (!paid) return setSvg(view === 'nest' ? silhouetteSvg(pv.nest) : lockSvg('Развёртка с пазами открывается после заказа раскроя', me ? '3D, смета и раскладка по количеству — бесплатно' : 'Зарегистрируйтесь бесплатно: 3D, смета, калибровка станка'));
+  if (!paid) return setSvg(view === 'nest' ? silhouetteSvg(pv.nest) : pv.outline && pv.outline.length > 2 ? outlineSvg(pv) : lockSvg('Развёртка с пазами открывается после заказа раскроя', me ? '3D, смета и раскладка по количеству — бесплатно' : 'Зарегистрируйтесь бесплатно: 3D, смета, калибровка станка'));
   showOrderView(view);
 }
 async function showOrderView(v) {
