@@ -597,7 +597,7 @@ const demo = {
   orders: [ { num: 1001, date: '02.12.2026', phone: '992901112233', name: 'Фаррух', kind: 'Подписка Цех', sum: 1990, params: '', paid: true, note: 'Доступ включён до 02.12.2027' } ],
   machines: [ { phone: '992901112233', name: 'Фаррух', m: { model: 'Фрезер 1325', ctrl: 'usb', table: '1300x2500', cutters: [90, 135], tool: 6, rest: 0.4, t: 4, feed: 3000, plunge: 800, rpm: 18000, safe: 5, pass: 2, mirror: 1, k: 1.2 }, calib: 'Откалиброван', cdate: '03.12.2026', meas: 'лицо 200.2 мм из 200, борт 51.2 мм из 50', checked: true } ],
   photos: [],
-  models: { box: { price: 10, show: true, title: 'Короб / лайтбокс' }, cassette: { price: 10, show: true, title: 'Фасадная кассета' }, pot: { price: 10, show: true, title: 'Кашпо «Грань»' }, pot2: { price: 10, show: true, title: 'Кашпо «Кристалл»' }, pot3: { price: 10, show: true, title: 'Кашпо «Алмаз»' }, prism: { price: 10, show: true, title: 'Кассета-призма' } },
+  models: { box: { price: 10, show: true, title: 'Короб / лайтбокс' }, cassette: { price: 10, show: true, title: 'Фасадная кассета' }, pot: { price: 10, show: true, title: 'Декор-01 Кашпо-конус' }, pot2: { price: 10, show: true, title: 'Декор-02 Кашпо с поясом' }, pot3: { price: 10, show: true, title: 'Декор-03 Кашпо ромбами' }, prism: { price: 10, show: true, title: 'Кассета-призма' } },
   banners: [{ id: 'b1', text: 'Новинка в каталоге: фасадная кассета с отверстиями под профиль. Смотрите в 3D бесплатно', model: 'cassette', btn: 'Смотреть' }],
   prices: { file: 10, sub: 30, ceh: 1990, seat: 100, seats: 5, minTopup: 50, claimDays: 7, firstFree: true }, formats: ['nc'], maxDownloads: 2, subUnlimited: false
 };
@@ -725,7 +725,7 @@ const demoApi = async (action, d) => {
         params = JSON.parse(o.params); num = o.num;
       }
       const g = unfoldModel(params), L = layoutGeo(g, nestPlan(g, params.qty, params.sheet)), m = demoMachine(c.phone) || Object.assign({}, MDEF);
-      const base = (g.model === 'prism' ? 'prizma_' + g.p.w + 'x' + g.p.h + 'x' + g.p.rd : isPot(g.model) ? (g.model === 'pot3' ? 'kashpo_almaz_' : g.model === 'pot2' ? 'kashpo2_' : 'kashpo_') + g.p.n + 'gr_' + g.p.w + 'x' + g.p.wb + 'x' + g.p.h : (g.model === 'cassette' ? 'kasseta_' : 'korob_') + g.p.w + 'x' + g.p.h + 'x' + g.p.d) + '_' + L.count + 'sht' + (num ? '_z' + num : '');
+      const base = (g.model === 'prism' ? 'prizma_' + g.p.w + 'x' + g.p.h + 'x' + g.p.rd : isPot(g.model) ? (g.model === 'pot3' ? 'dekor03_' : g.model === 'pot2' ? 'dekor02_' : 'dekor01_') + g.p.n + 'gr_' + g.p.w + 'x' + g.p.wb + 'x' + g.p.h : (g.model === 'cassette' ? 'kasseta_' : 'korob_') + g.p.w + 'x' + g.p.h + 'x' + g.p.d) + '_' + L.count + 'sht' + (num ? '_z' + num : '');
       const files = fmt === 'nc' ? toGCODE(L, m, stampOf(c, num || 'SUB')).map(f => ({ filename: base + f.suffix, mime: 'text/plain', content: f.content }))
         : [{ filename: base + '.' + fmt, mime: 'application/octet-stream', content: fmt === 'svg' ? toSVG(L) : fmt === 'pdf' ? toPDF(L) : toDXF(L) }];
       if (o) { o.count++; o.note = 'Скачан ' + o.count + ' раз'; }
@@ -764,9 +764,9 @@ const ids = ['n','w','wm','wb','h','hm','rd','rl','sk','fz','fp','fo','fl','fx',
 const saved = store.get('form', null);
 if (saved) ids.forEach(i => { if (saved[i] != null) $('#' + i).value = saved[i]; });
 const MUI = { box: { title: 'Короб / лайтбокс', fields: ['w', 'h', 'd', 'lip', 'tab', 'k'] }, cassette: { title: 'Фасадная кассета', fields: ['w', 'h', 'd', 'tab', 'k', 'hole', 'step'] },
-  pot: { title: 'Кашпо «Грань»', sub: 'Гранёный конус: верх шире низа', fields: ['n', 'w', 'wb', 'h', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
-  pot2: { title: 'Кашпо «Кристалл»', sub: 'Два яруса: широкий пояс посередине', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
-  pot3: { title: 'Кашпо «Алмаз»', sub: 'Грани-треугольники, острые углы от верха до дна', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', wm: 'Ширина по точкам пояса, мм', hm: 'Высота точек пояса от низа, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  pot: { title: 'Декор-01 Кашпо-конус', sub: 'Гранёный конус: верх шире низа', fields: ['n', 'w', 'wb', 'h', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  pot2: { title: 'Декор-02 Кашпо с поясом', sub: 'Два яруса: широкий пояс посередине', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
+  pot3: { title: 'Декор-03 Кашпо ромбами', sub: 'Грани-треугольники, острые углы от верха до дна', fields: ['n', 'w', 'wm', 'wb', 'h', 'hm', 'tab', 'bottom', 'k'], labels: { w: 'Ширина верха, мм', wm: 'Ширина по точкам пояса, мм', hm: 'Высота точек пояса от низа, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
   prism: { title: 'Кассета-призма', fields: ['w', 'h', 'rd', 'rl', 'sk', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм' } },
   t001: { title: 'TAJ-001 Треугольник', sub: 'Точка внизу утоплена — три грани', fields: ['w', 'h', 'fz', 'fx', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', d: 'Глубина кассеты (борт), мм', tab: 'Лапки под заклёпки, мм', fz: 'Глубина точки внизу, мм', fx: 'Сдвиг точки от центра, мм' } },
   t002: { title: 'TAJ-002 Пирамида', sub: 'Четыре грани к вершине', fields: ['w', 'h', 'fz', 'fx', 'fy', 'd', 'tab', 'k'], labels: { w: 'Ширина кассеты, мм', tab: 'Лапки под заклёпки, мм', d: 'Глубина кассеты (борт), мм', fz: 'Высота пирамиды, мм', fx: 'Сдвиг вершины по ширине, мм', fy: 'Сдвиг вершины по высоте, мм' } },
@@ -1027,7 +1027,7 @@ const PRESETS = {
   prism: [['Призма 600×1800', { w: 600, h: 1800, rd: 150, rl: 1200, sk: 200, d: 40, tab: 20 }], ['Зеркальная 600×1800', { w: 600, h: 1800, rd: 150, rl: 1200, sk: -200, d: 40, tab: 20 }], ['Призма 500×1500', { w: 500, h: 1500, rd: 120, rl: 1000, sk: 160, d: 40, tab: 20 }], ['Узкая 400×1200', { w: 400, h: 1200, rd: 100, rl: 800, sk: 150, d: 40, tab: 20 }]],
   pot: [['Кашпо 6 граней 40×45', { n: 6, w: 400, wb: 300, h: 450, tab: 20, bottom: 1 }], ['Квадратное 40×50', { n: 4, w: 400, wb: 300, h: 500, tab: 20, bottom: 1 }], ['8 граней 50×40', { n: 8, w: 500, wb: 400, h: 400, tab: 20, bottom: 1 }], ['Высокое 30×80', { n: 6, w: 300, wb: 260, h: 800, tab: 20, bottom: 1 }]],
   pot3: [['Квадратное 40×50', { n: 4, w: 400, wm: 440, wb: 300, h: 500, hm: 200, tab: 20, bottom: 1 }], ['Высокое 35×70', { n: 4, w: 350, wm: 390, wb: 260, h: 700, hm: 280, tab: 20, bottom: 1 }], ['Острые грани 40×45', { n: 4, w: 400, wm: 500, wb: 300, h: 450, hm: 200, tab: 20, bottom: 1 }], ['Пять сторон 38×45', { n: 5, w: 380, wm: 400, wb: 280, h: 450, hm: 200, tab: 20, bottom: 1 }]],
-  pot2: [['Кристалл 6 граней', { n: 6, w: 360, wm: 440, wb: 300, h: 500, hm: 300, tab: 20, bottom: 1 }], ['Кристалл 8 граней', { n: 8, w: 300, wm: 400, wb: 250, h: 450, hm: 200, tab: 15, bottom: 1 }], ['Квадратное двухъярусное', { n: 4, w: 300, wm: 400, wb: 300, h: 400, hm: 200, tab: 20, bottom: 1 }]],
+  pot2: [['6 граней с поясом', { n: 6, w: 360, wm: 440, wb: 300, h: 500, hm: 300, tab: 20, bottom: 1 }], ['8 граней с поясом', { n: 8, w: 300, wm: 400, wb: 250, h: 450, hm: 200, tab: 15, bottom: 1 }], ['Квадратное двухъярусное', { n: 4, w: 300, wm: 400, wb: 300, h: 400, hm: 200, tab: 20, bottom: 1 }]],
   box: [['Лайтбокс 1200×600', { w: 1200, h: 600, d: 100, lip: 20, tab: 30 }], ['Вывеска 2400×600', { w: 2400, h: 600, d: 120, lip: 20, tab: 30 }], ['Квадрат 600×600', { w: 600, h: 600, d: 100, lip: 20, tab: 30 }], ['Панель-кронштейн 500×500', { w: 500, h: 500, d: 60, lip: 0, tab: 25 }]],
   cassette: [['Кассета 1000×600', { w: 1000, h: 600, d: 40, tab: 20, hole: 6, step: 300 }], ['Кассета 1200×1200', { w: 1200, h: 1200, d: 40, tab: 20, hole: 6, step: 300 }], ['Кассета 600×600', { w: 600, h: 600, d: 30, tab: 15, hole: 5, step: 250 }], ['Ламель 3000×300', { w: 3000, h: 300, d: 40, tab: 20, hole: 6, step: 400 }]]
 };
@@ -1086,7 +1086,7 @@ function tajIcon(id) {
 const CAT_GROUPS = [['Панели из одного листа', ['t009'], 'Цельная панель без бортов: лист складывается рельефом'],
   ['Прямоугольные кассеты', ['t001', 't002', 't003', 't004', 't005', 't006', 't008', 't010', 'prism'], 'Серия TAJ — объёмные фасадные кассеты'],
   ['Гранёные кассеты', ['t007', 't011'], 'Шестигранники — на фасаде ложатся сотами'],
-  ['Кашпо', ['pot3', 'pot', 'pot2'], 'Гранёные кашпо из одного листа'],
+  ['Декор', ['pot3', 'pot', 'pot2'], 'Кашпо из одного листа'],
   ['Другие модели', null, '']];
 const catOpen = {}; // какие разделы каталога клиент раскрыл (помним до перезагрузки)
 function renderCatalogPage(visible, card, pic, flatIcon, msub) {
