@@ -377,7 +377,7 @@ html{scroll-padding-top:76px}
             <div><label for="pMarg">Наценка, %</label><input id="pMarg" type="number" inputmode="decimal" value="35"></div></div>
             <p class="xnote">Цены указаны для примера. Введите свои, и сайт их запомнит.</p></div>
           <div class="blk"><h4><span>02</span>РАСЧЁТ</h4><table class="smeta" id="smeta"></table>
-            <button class="btn ghost" id="bKp" type="button" style="width:100%;margin-top:12px">Коммерческое предложение для заказчика</button></div>
+            <button class="btn ghost" id="bKp" type="button" style="width:100%;margin-top:12px">Коммерческое предложение (PDF)</button></div>
         </section>
         <section data-sec="metrics">
           <div class="blk"><h4><span>01</span>МЕТРИКИ</h4><div class="stats" id="stats"></div></div>
@@ -1228,29 +1228,64 @@ function buildArray() {
   T3.target.set((x0 + x1) / 2, (y0 + y1) / 2, (mn[2] + mx[2]) / 2);
   T3.dist = Math.max(x1 - x0, (y1 - y0) * 1.25, (mx[2] - mn[2]) * 3) * 2.4;
   $('#arrOut').textContent = (n > 1 ? `${n} шт · ` : '') + `${Math.round(W)}×${Math.round(H)} мм` + (n > 1 ? ` · ${(tw / 1000).toFixed(2)}×${(th / 1000).toFixed(2)} м` : '');
-  $('#arrQty').hidden = n < 2; $('#arrQty').textContent = `В заказ: ${n} шт`;
+  $('#arrQty').hidden = true;
   render3d();
 }
 ['arrC', 'arrR', 'arrGap', 'arrAlt', 'arrDim', 'arrMan'].forEach(id => $('#' + id).addEventListener(['arrAlt', 'arrDim', 'arrMan'].includes(id) ? 'change' : 'input', buildArray));
+['arrC', 'arrR'].forEach(id => $('#' + id).addEventListener('change', () => { const n = Math.max(1, Math.round(+$('#arrC').value || 1)) * Math.max(1, Math.round(+$('#arrR').value || 1)); if (+$('#qty').value !== n) { $('#qty').value = n; $('#qty').dispatchEvent(new Event('input', { bubbles: true })); toast(`Смета пересчитана на ${n} шт`); } }));
 $('#arrQty').addEventListener('click', () => { const n = Math.max(1, Math.round(+$('#arrC').value || 1)) * Math.max(1, Math.round(+$('#arrR').value || 1)); $('#qty').value = n; $('#qty').dispatchEvent(new Event('input', { bubbles: true })); toast(`Количество в заказе: ${n} шт`); });
+const FAC_IMG = new Image(); { const hf = document.querySelector('.hfac'), m = hf && (hf.style.backgroundImage || '').match(/url\(["']?(.*?)["']?\)$/); if (m) FAC_IMG.src = m[1]; }
 const SITE_URL = 'tajfasad.github.io', QR_IMG = new Image(); QR_IMG.src = 'data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAOgAAADoAQAAAADN0pXVAAABWElEQVR4Xu2Y4QqDMAyEW\/H9Xznj7hLtxigOEfRY\/8xWdP28JL22R5u0ZXbzf\/et3fNbra11TTN68DL2kZvO+cyXXEUIxugRxa6RU28+M6vrngUvyKAqFBZ8jlz4v9cRHX4zcVtPidkOP\/ulPeHZHtEqpj15Gc8ZwxnP6OUq9QSNPtt8zuAdIhjMWadt9S3HsQfy5kH89F0gLwRmnUKhzl+OWvIqnstsFC65\/XhboCSnwwL10Ivw45XfKD+FWgVqFq1w1DcVRLZGJXLCWuZv+mdFMU1lCW6bv7vjKGrkNDqG+SvPHIxmlOjASG4LTfOXKy9xc2coXM94Vr5qD0h9a2\/IvuV6NO7xZZ63j2DJu51vgJO2ytg\/D+cbEJpHOhIcIvvp+06UThrLES+teVmhtS9iCtv6q8zXcYeU1sNP3+F8Q5tf1ma5Dsf1aFh\/H3rG+Nv5lV\/EzolehA18zgu8oPoAAAAASUVORK5CYII=';
 const imgReady = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(r => { im.onload = r; im.onerror = r; setTimeout(r, 1500); });
 $('#arrShot').addEventListener('click', () => {
-  const sg = store.get('sig', null) || { name: me && me.name || '', phone: me && me.phone || '' };
+  const sg = store.get('sig', null) || { name: me && me.name || '', phone: me && me.phone ? '+' + String(me.phone).replace(/^\+/, '') : '' };
   modal(`<h3>Картинка для вашего клиента</h3><p class="small mute">Ваше имя и телефон будут на картинке — клиент сразу знает, кому звонить. Можно оставить пустым.</p>
     <label for="sigName" style="display:block;margin-top:8px">Имя, компания или дизайнер</label><input id="sigName" maxlength="40" value="${esc(sg.name || '')}" placeholder="Например: Фаррух, студия «Фасад»">
     <label for="sigPhone" style="display:block;margin-top:8px">Телефон</label><input id="sigPhone" type="tel" maxlength="24" value="${esc(sg.phone || '')}" placeholder="+992 …">
-    <div class="dl" style="margin-top:12px"><button class="btn red" type="button" id="sigGo">Скачать картинку</button></div>`);
-  $('#sigGo').addEventListener('click', () => { const sig = { name: $('#sigName').value.trim(), phone: $('#sigPhone').value.trim() }; store.set('sig', sig); close(); shotFacade(sig); });
+    ${me && calc && calc.n && calc.n.per ? `<label class="chk" style="margin-top:10px"><input type="checkbox" id="sigPrice"${sg.price ? ' checked' : ''}> Показать цену для заказчика (${fmt(Math.round(calc.client))} сом)</label>` : ''}
+    <div class="dl" style="margin-top:12px"><button class="btn red" type="button" id="sigGo">Скачать картинку</button>${me && calc && calc.n && calc.n.per ? '<button class="btn ghost" type="button" id="sigKp">Коммерческое предложение (PDF)</button>' : ''}</div>`);
+  if ($('#sigKp')) $('#sigKp').addEventListener('click', () => { close(); $('#bKp').click(); });
+  $('#sigGo').addEventListener('click', () => { const sig = { name: $('#sigName').value.trim(), phone: $('#sigPhone').value.trim(), price: !!($('#sigPrice') && $('#sigPrice').checked) }; store.set('sig', sig); close(); shotFacade(sig); });
 });
+/* шапка картинки и PDF: фото фасада, затемнение, логотип по центру, светящаяся линия */
+function brandHeader(x, W, hh, logo) {
+  x.save(); x.beginPath(); x.rect(0, 0, W, hh); x.clip();
+  x.fillStyle = '#081a13'; x.fillRect(0, 0, W, hh);
+  if (FAC_IMG.naturalWidth) { const iw = FAC_IMG.naturalWidth, ih = FAC_IMG.naturalHeight, k = Math.max(W / iw, hh / ih); x.drawImage(FAC_IMG, (W - iw * k) / 2, (hh - ih * k) * 0.35, iw * k, ih * k); }
+  const sh = x.createLinearGradient(0, 0, W, 0); sh.addColorStop(0, 'rgba(5,18,13,.55)'); sh.addColorStop(0.3, 'rgba(5,18,13,.88)'); sh.addColorStop(0.7, 'rgba(5,18,13,.88)'); sh.addColorStop(1, 'rgba(5,18,13,.55)'); x.fillStyle = sh; x.fillRect(0, 0, W, hh);
+  const tint = x.createLinearGradient(0, 0, 0, hh); tint.addColorStop(0, 'rgba(0,230,146,0)'); tint.addColorStop(1, 'rgba(0,230,146,.10)'); x.fillStyle = tint; x.fillRect(0, 0, W, hh);
+  x.restore();
+  if (logo && logo.naturalWidth) { const lh = hh * 0.66, lw = lh * logo.naturalWidth / logo.naturalHeight; x.save(); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = hh * 0.12; x.drawImage(logo, (W - lw) / 2, (hh - lh) / 2, lw, lh); x.restore(); }
+  x.save(); x.shadowColor = '#00e692'; x.shadowBlur = 18; x.fillStyle = '#00e692'; x.fillRect(0, hh - 4, W, 4); x.restore();
+}
+/* снимок 3D-фасада (даже если сейчас открыта развёртка) */
+function cropAlpha(c) {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+  for (let yy = 0; yy < c.height; yy += 2) for (let xx = 0; xx < c.width; xx += 2) if (d[(yy * c.width + xx) * 4 + 3] > 8) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+  if (x1 < 0) return c; const o = document.createElement('canvas'); o.width = x1 - x0 + 3; o.height = y1 - y0 + 3; o.getContext('2d').drawImage(c, -x0 + 1, -y0 + 1); return o;
+}
+function snap3d() {
+  const el = $('#three'), was = el.hidden; if (was) el.hidden = false; render3d(); const c = T3.r.domElement, o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); if (was) { el.hidden = true; } return o;
+}
+/* смета для заказчика: наценка разнесена по строкам, по желанию — отдельной строкой */
+function kpLines(showMarg) {
+  if (!calc || !calc.n || !calc.n.per) return null;
+  const q = calc.qty, m = ((calc.cutM + calc.grM) * q), sz = ($('#sheetSize').value || '').replace('x', ' × ');
+  const raw = [[`Композит ${calc.n.sheets} лист. (${sz} мм)`, calc.mat], [`Фрезеровка на ЧПУ, ${m.toFixed(1)} м`, calc.cnc], [`Сборка, ${q} шт`, calc.work]];
+  let rows;
+  if (showMarg) rows = raw.map(r => [r[0], Math.round(r[1])]).concat([[`Наценка ${$('#pMarg').value || 0}%`, Math.round(calc.client - calc.cost)]]);
+  else { const k = calc.cost ? calc.client / calc.cost : 1; rows = raw.map(r => [r[0], Math.round(r[1] * k)]); }
+  const sum = rows.reduce((a, r) => a + r[1], 0); rows[0][1] += Math.round(calc.client) - sum;
+  return { rows, total: Math.round(calc.client), qty: q, sheets: calc.n.sheets, per: Math.round(calc.client / q) };
+}
 async function shotFacade(sig) {
-  if (!T3) return; const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), logo ? imgReady(logo) : 0]);
-  render3d();
-  const src = T3.r.domElement, W = src.width, H = src.height, c = document.createElement('canvas'), x = c.getContext('2d'), bar = Math.round(Math.max(150, Math.min(260, H * 0.17)));
-  c.width = W; c.height = H + bar; const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d1f19'); gr.addColorStop(1, '#06130e'); x.fillStyle = gr; x.fillRect(0, 0, W, H + bar);
-  x.drawImage(src, 0, 0);
-  const pad = Math.round(bar * 0.16);
-  if (logo && logo.naturalWidth) { const lh = Math.max(56, Math.min(120, H * 0.09)), lw = lh * logo.naturalWidth / logo.naturalHeight; x.drawImage(logo, pad, pad, lw, lh); }
+  if (!T3) return; const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), imgReady(FAC_IMG), logo ? imgReady(logo) : 0]);
+  const src = snap3d(), W0 = src.width, H0 = src.height, bar = Math.round(Math.max(150, Math.min(260, H0 * 0.17))), hh = Math.round(bar * 1.15);
+  const c = document.createElement('canvas'), x = c.getContext('2d'), W = W0; c.width = W; c.height = hh + H0 + bar;
+  const gr = x.createLinearGradient(0, hh, 0, hh + H0); gr.addColorStop(0, '#0d1f19'); gr.addColorStop(1, '#06130e'); x.fillStyle = gr; x.fillRect(0, 0, W, c.height);
+  x.drawImage(src, 0, hh);
+  brandHeader(x, W, hh, logo);
+  const H = hh + H0, pad = Math.round(bar * 0.16);
   x.fillStyle = '#081a13'; x.fillRect(0, H, W, bar); x.fillStyle = '#00e692'; x.fillRect(0, H, W, 4);
   x.textBaseline = 'middle'; x.textAlign = 'left'; let lx = pad;
   const fit = (t, f, max) => { x.font = f; let s = t; while (s.length > 3 && x.measureText(s).width > max) s = s.slice(0, -2); return s === t ? t : s + '…'; };
@@ -1266,7 +1301,8 @@ async function shotFacade(sig) {
   const mw = qx - pad - ctaW - lx - pad;
   x.fillStyle = '#fff'; x.fillText(fit((MUI[model] && MUI[model].title) || 'Фасад', `800 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`, mw), lx, H + bar * 0.38);
   x.fillStyle = '#b9c8c1';
-  x.fillText(fit($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : ''), `600 ${Math.round(bar * 0.115)}px Manrope, Arial, sans-serif`, mw), lx, H + bar * 0.64);
+  const kl = sig && sig.price ? kpLines(false) : null;
+  x.fillText(fit($('#arrOut').textContent + ((+$('#arrC').value || 1) * (+$('#arrR').value || 1) > 1 ? ' · зазор ' + Math.round(+$('#arrGap').value || 0) + ' мм' : '') + (kl ? ` · цена ${fmt(kl.total)} сом` : ''), `600 ${Math.round(bar * 0.115)}px Manrope, Arial, sans-serif`, mw), lx, H + bar * 0.64);
   x.fillStyle = '#fff'; x.fillRect(qx - 6, qy - 6, qs + 12, qs + 12); x.imageSmoothingEnabled = false; x.drawImage(QR_IMG, qx, qy, qs, qs); x.imageSmoothingEnabled = true;
   x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = `800 ${Math.round(bar * 0.15)}px Manrope, Arial, sans-serif`;
   x.fillText('Рассчитать свой', qx - pad, H + bar * 0.38); x.fillText('фасад онлайн', qx - pad, H + bar * 0.62);
@@ -1484,12 +1520,72 @@ function renderX() {
   $('#xbtns').innerHTML = cfg.formats.map((f, i) => `<button class="btn ${i ? 'ghost' : ''}" type="button" data-fmt="${f}">${FMT[f] || f}</button>`).join('');
   document.querySelectorAll('[data-fmt]').forEach(b => b.addEventListener('click', () => download(b.dataset.fmt)));
 }
+/* Коммерческое предложение: PDF (лист A4 картинкой) + текст для мессенджера */
+function jpegPdf(dataUrl, wpx, hpx) {
+  const bin = atob(dataUrl.split(',')[1]), img = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  const W = 595.28, H = 841.89, enc = t => new TextEncoder().encode(t), parts = [], offs = []; let len = 0;
+  const push = u => { parts.push(u); len += u.length; }, obj = (n, body) => { offs[n] = len; push(enc(n + ' 0 obj\n')); body.forEach(push); push(enc('\nendobj\n')); };
+  push(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  const cs = enc(`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`);
+  obj(1, [enc('<< /Type /Catalog /Pages 2 0 R >>')]);
+  obj(2, [enc('<< /Type /Pages /Kids [3 0 R] /Count 1 >>')]);
+  obj(3, [enc(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`)]);
+  obj(4, [enc(`<< /Type /XObject /Subtype /Image /Width ${wpx} /Height ${hpx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>\nstream\n`), img, enc('\nendstream')]);
+  obj(5, [enc(`<< /Length ${cs.length} >>\nstream\n`), cs, enc('\nendstream')]);
+  const xref = len; let t = 'xref\n0 6\n0000000000 65535 f \n'; for (let i = 1; i <= 5; i++) t += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  push(enc(t + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+  return new Blob(parts, { type: 'application/pdf' });
+}
+async function kpPdf(o) {
+  const logo = document.querySelector('.brandlogo'); await Promise.all([imgReady(QR_IMG), imgReady(FAC_IMG), logo ? imgReady(logo) : 0]);
+  const L = kpLines(o.marg); if (!L) return;
+  const W = 1240, H = 1754, c = document.createElement('canvas'), x = c.getContext('2d'), M = 80; c.width = W; c.height = H;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  brandHeader(x, W, 200, logo);
+  const F = (w, z) => `${w} ${z}px Manrope, Arial, sans-serif`; x.textBaseline = 'alphabetic';
+  let y = 290; x.fillStyle = '#0b1f17'; x.font = F(800, 46); x.fillText('КОММЕРЧЕСКОЕ ПРЕДЛОЖЕНИЕ', M, y);
+  x.font = F(600, 24); x.fillStyle = '#5b6b65'; x.textAlign = 'right'; x.fillText('Дата: ' + today(), W - M, y); x.textAlign = 'left';
+  y += 46; if (o.to) { x.fillStyle = '#0b1f17'; x.font = F(700, 28); x.fillText('Для: ' + o.to, M, y); y += 44; }
+  x.fillStyle = '#5b6b65'; x.font = F(600, 26); x.fillText(((MUI[model] && MUI[model].title) || 'Фасад') + ' — фасадные кассеты из алюминиевого композита', M, y); y += 30;
+  /* картинка фасада */
+  const sn = cropAlpha(snap3d()), bx = M, bw = W - 2 * M, bh = 540, by = y + 10;
+  x.fillStyle = '#0b1f17'; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 18) : x.rect(bx, by, bw, bh); x.fill();
+  { const k = Math.min((bw - 60) / sn.width, (bh - 50) / sn.height), dw = sn.width * k, dh = sn.height * k; x.save(); x.beginPath(); x.rect(bx, by, bw, bh); x.clip(); x.drawImage(sn, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh); x.restore(); }
+  y = by + bh + 60;
+  /* данные изделия */
+  const cols = Math.max(1, Math.round(+$('#arrC').value || 1)), rows = Math.max(1, Math.round(+$('#arrR').value || 1)), facade = cols * rows > 1;
+  const info = [['Размер кассеты', `${pv.p.w} × ${pv.p.h} мм`], ['Количество', `${L.qty} шт`]];
+  if (facade) info.push(['Фасад', `${cols} × ${rows} кассет, зазор ${Math.round(+$('#arrGap').value || 0)} мм`], ['Размер фасада', ($('#arrOut').textContent.split('·').pop() || '').trim()]);
+  x.font = F(700, 26); info.forEach((r, i) => { const cx = M + (i % 2) * (bw / 2), cy = y + Math.floor(i / 2) * 84; x.fillStyle = '#7a8a84'; x.font = F(600, 20); x.fillText(r[0].toUpperCase(), cx, cy); x.fillStyle = '#0b1f17'; x.font = F(800, 28); x.fillText(r[1], cx, cy + 34); });
+  y += Math.ceil(info.length / 2) * 84 + 20;
+  /* смета */
+  x.fillStyle = '#0b1f17'; x.font = F(800, 30); x.fillText('СМЕТА', M, y); y += 20;
+  x.fillStyle = '#00b874'; x.fillRect(M, y, bw, 3); y += 14;
+  L.rows.forEach(r => { y += 44; x.fillStyle = '#25332e'; x.font = F(600, 26); x.textAlign = 'left'; x.fillText(r[0], M, y); x.textAlign = 'right'; x.fillText(fmt(r[1]) + ' сом', W - M, y); x.fillStyle = '#e3e9e6'; x.fillRect(M, y + 16, bw, 2); });
+  y += 24; x.fillStyle = '#e8fbf3'; x.fillRect(M, y, bw, 76); x.fillStyle = '#0b1f17'; x.font = F(800, 32); x.textAlign = 'left'; x.fillText('ИТОГО', M + 24, y + 50); x.textAlign = 'right'; x.fillStyle = '#008a57'; x.font = F(800, 38); x.fillText(fmt(L.total) + ' сомони', W - M - 24, y + 52);
+  y += 108; x.textAlign = 'left'; x.fillStyle = '#5b6b65'; x.font = F(600, 22); x.fillText(`Цена за 1 кассету: ${fmt(L.per)} сом. В стоимость входят материал, раскрой на ЧПУ и сборка.`, M, y);
+  /* контакты + QR */
+  const fy = H - 230; x.fillStyle = '#081a13'; x.fillRect(0, fy, W, 230); x.fillStyle = '#00e692'; x.fillRect(0, fy, W, 4);
+  x.fillStyle = '#9fb3ab'; x.font = F(600, 22); x.fillText('Ваш специалист', M, fy + 60);
+  if (o.name) { x.fillStyle = '#fff'; x.font = F(800, 36); x.fillText(o.name, M, fy + 108); }
+  if (o.phone) { x.fillStyle = '#00e692'; x.font = F(800, 38); x.fillText('☎ ' + o.phone, M, fy + (o.name ? 162 : 120)); }
+  const qs = 170, qx = W - M - qs, qy = fy + 30; x.fillStyle = '#fff'; x.fillRect(qx - 8, qy - 8, qs + 16, qs + 16); x.imageSmoothingEnabled = false; x.drawImage(QR_IMG, qx, qy, qs, qs); x.imageSmoothingEnabled = true;
+  x.textAlign = 'right'; x.fillStyle = '#00e692'; x.font = F(800, 28); x.fillText('Рассчитать свой', qx - 30, fy + 100); x.fillText('фасад онлайн', qx - 30, fy + 140); x.textAlign = 'left';
+  const blob = jpegPdf(c.toDataURL('image/jpeg', 0.9), W, H), a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'KP-TAJ-' + (model || 'model') + '-' + today().replace(/\./g, '-') + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); toast('PDF сохранён');
+}
 $('#bKp').addEventListener('click', () => {
   if (!pv || !calc || !calc.n.per || !me) return;
-  const kp = `Коммерческое предложение\n${me && me.company ? me.company + '\n' : ''}Дата: ${today()}\n\n${model === 'cassette' ? 'Фасадная кассета' : 'Короб (лайтбокс)'} из алюминиевого композита\nРазмер: ${pv.p.w} × ${pv.p.h} мм, глубина ${pv.p.d} мм\nКоличество: ${calc.qty} шт\n\nСтоимость: ${fmt(calc.client)} сомони\nВ стоимость входят материал, раскрой на ЧПУ и сборка.\n${me ? 'Контакт: ' + me.name + ', +' + me.phone : ''}`;
-  modal(`<h3>Коммерческое предложение</h3><textarea readonly id="kpText"></textarea><div class="dl" style="margin-top:10px"><button class="btn" type="button" id="bKpCopy">Копировать для WhatsApp / Telegram</button></div>`);
-  $('#kpText').value = kp;
-  $('#bKpCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(kp); toast('Скопировано'); } catch (e) { $('#kpText').select(); } });
+  const sg = store.get('sig', null) || { name: me.name || '', phone: me.phone ? '+' + String(me.phone).replace(/^\+/, '') : '' }, L = kpLines(false);
+  const kp = `Коммерческое предложение\n${me.company ? me.company + '\n' : ''}Дата: ${today()}\n\n${(MUI[model] && MUI[model].title) || 'Изделие'} — алюминиевый композит\nРазмер: ${pv.p.w} × ${pv.p.h} мм\nКоличество: ${calc.qty} шт\n\n${L.rows.map(r => r[0] + ' — ' + fmt(r[1]) + ' сом').join('\n')}\nИТОГО: ${fmt(L.total)} сомони\nВ стоимость входят материал, раскрой на ЧПУ и сборка.\n${sg.name || sg.phone ? '\nКонтакт: ' + [sg.name, sg.phone].filter(Boolean).join(', ') : ''}`;
+  modal(`<h3>Коммерческое предложение</h3><p class="small mute">PDF с картинкой фасада, сметой, вашим именем и телефоном и QR-кодом.</p>
+    <label for="kpTo" style="display:block;margin-top:8px">Для кого (заказчик) — можно пусто</label><input id="kpTo" maxlength="60" value="${esc(store.get('kpTo', ''))}" placeholder="Например: ООО «Строй»">
+    <div class="fields" style="margin-top:8px"><div><label for="kpName">Ваше имя / компания</label><input id="kpName" maxlength="40" value="${esc(sg.name || '')}"></div><div><label for="kpPhone">Телефон</label><input id="kpPhone" type="tel" maxlength="24" value="${esc(sg.phone || '')}"></div></div>
+    <label class="chk" style="margin-top:10px"><input type="checkbox" id="kpMarg"> Показать наценку отдельной строкой</label>
+    <p class="xnote">Обычно наценку не показывают: она уже распределена по строкам материала, фрезеровки и сборки.</p>
+    <div class="dl" style="margin-top:10px"><button class="btn red" type="button" id="bKpPdf">Скачать PDF</button><button class="btn ghost" type="button" id="bKpCopy">Текст для WhatsApp / Telegram</button></div>`);
+  $('#bKpPdf').addEventListener('click', () => { const o = { to: $('#kpTo').value.trim(), name: $('#kpName').value.trim(), phone: $('#kpPhone').value.trim(), marg: $('#kpMarg').checked }; store.set('kpTo', o.to); store.set('sig', Object.assign({}, store.get('sig', {}), { name: o.name, phone: o.phone })); close(); kpPdf(o); });
+  $('#bKpCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(kp); toast('Скопировано'); } catch (e) { saveFile('KP.txt', kp, 'text/plain'); } });
 });
 document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => b.dataset.buy === 'file' ? (go('tool'), buy('file')) : !me ? (go('account'), toast('Сначала зарегистрируйтесь или войдите')) : buy(b.dataset.buy)));
 
@@ -1824,7 +1920,10 @@ table th{color:var(--mute)}
 /* params-v2 */
 .blk h4{font:800 15px Manrope,sans-serif!important;color:var(--ink)!important;letter-spacing:.05em!important;text-transform:uppercase;margin:0 0 12px!important;display:flex;align-items:center;gap:2px}
 .blk h4 em{font-style:normal}
-.blk h4 span{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;background:rgba(0,230,146,.14);color:var(--acc)!important;font:800 14px Manrope,sans-serif;margin-right:10px!important}
+.blk h4 span{display:none!important}
+.pane .blk{border-bottom:0!important;padding-bottom:6px!important}
+.blk h4::before{content:'';width:5px;height:22px;border-radius:3px;background:var(--acc);box-shadow:0 0 10px rgba(0,230,146,.6);margin-right:12px;flex:none}
+.blk h4::after{content:'';flex:1;height:1px;margin-left:14px;background:linear-gradient(90deg,rgba(0,230,146,.55),rgba(0,230,146,0))}
 .pane label{font-size:14.5px!important;font-weight:700!important;color:#d6e2dd!important;margin-bottom:6px!important}
 .pane input,.pane select{font-size:17px!important}
 .presets{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px!important}
